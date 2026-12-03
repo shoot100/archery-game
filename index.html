@@ -480,6 +480,25 @@
       font-weight: bold;
       touch-action: manipulation;
     }
+    /* 폰처럼 좁은 화면: 정보판·버튼·설정을 날씬하게 해서 과녁에 자리를 몰아 줌 */
+    @media (max-width: 480px) {
+      body { padding: 6px 6px 10px; }
+      #hud { padding: 6px 8px 6px; }
+      #level-line { font-size: 13px; margin-bottom: 4px; }
+      .score-box { height: 26px; font-size: 13px; }
+      #total { margin-top: 3px; font-size: 14px; }
+      #total-score { font-size: 18px; }
+      #message { font-size: 12px; min-height: 15px; margin-top: 0; }
+      #last-score { font-size: 40px; }
+      #timer { font-size: 22px; }
+      #range { margin-top: 14px; }
+      #controls { margin-top: 14px; width: 94%; }
+      #fire-button, #pause-button { height: 56px; }
+      #pause-button { font-size: 16px; }
+      #settings { margin-top: 8px; padding: 5px 8px; gap: 6px; flex-wrap: nowrap; font-size: 13px; }
+      #level-select { font-size: 14px; max-width: 128px; }
+      #sound-button, #shake-button { font-size: 12px; padding: 4px 8px; white-space: nowrap; }
+    }
     @media (max-height: 700px) {
       .card { padding: 12px 14px; }
       .card h2 { font-size: 22px; margin: 2px 0 6px; }
@@ -706,7 +725,7 @@
       </select>
     </label>
     <button id="sound-button">소리 켬</button>
-    <button id="shake-button">실제 손떨림 끔</button>
+    <button id="shake-button">손떨림 끔</button>
   </div>
 
   <!-- 5. 화면 가운데 안내 카드 (시작, 일시정지, 결과) -->
@@ -1649,7 +1668,7 @@
     }
 
     function applyShakeButton() {
-      shakeButton.textContent = shakeOn ? "실제 손떨림 켬" : "실제 손떨림 끔";
+      shakeButton.textContent = shakeOn ? "손떨림 켬" : "손떨림 끔";
       shakeButton.classList.toggle("on", shakeOn);
     }
 
@@ -1689,10 +1708,10 @@
     //   화면이 작으면 과녁 구역 전체를 줄여서 정보판, 과녁, 버튼, 설정이 한 화면에 들어오게 함
     function fitScreen() {
       rangeBox.style.zoom = 1;
-      const d = targetRadius * 2 + 20;
-      const freeH = window.innerHeight - hudBox.offsetHeight - controlsBox.offsetHeight - settingsBox.offsetHeight - 110;
-      const freeW = window.innerWidth - 24;
-      let z = Math.min(1, freeH / d, freeW / d);
+      const d = targetRadius * 2 + 16;                 // 과녁 + 짚 테두리
+      const freeH = window.innerHeight - hudBox.offsetHeight - controlsBox.offsetHeight - settingsBox.offsetHeight - 62;
+      const freeW = window.innerWidth - 8;
+      let z = Math.min(freeW / d, freeH / d, 1.35);    // 화면에 맞춰 최대 1.35배까지 키움
       z = Math.max(0.6, z);
       rangeBox.style.zoom = z;
       // 안내 카드는 아래 설정 칸을 피해서 그 위쪽 공간에만 뜨게

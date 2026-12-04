@@ -7,6 +7,9 @@
 
   <style>
     /* 화면 전체: 배경은 레벨마다 바뀌는 그림(#scene)이 맡습니다 */
+    html {
+      overflow-x: hidden;   /* 폰에서 화면이 옆으로 밀리지 않게 */
+    }
     body {
       margin: 0;
       padding: 10px 12px 24px;
@@ -655,10 +658,10 @@
     /* 2장: 과녁을 가리는 안개(밝은 색) 또는 어둠(짙은 색) */
     #fog {
       position: absolute;
-      left: -40px;
-      top: -40px;
-      right: -40px;
-      bottom: -40px;
+      left: -14px;
+      top: -14px;
+      right: -14px;
+      bottom: -14px;
       border-radius: 50%;
       z-index: 1;
       pointer-events: none;
@@ -666,6 +669,41 @@
     }
     body.tone-night #target {
       filter: brightness(0.82);
+    }
+
+    /* 3장 사냥: 과녁 대신 넓은 사냥터. 과녁 그림·받침대는 감추고, 동물을 그리는 판을 씀 */
+    body.hunt #target {
+      background: none;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    body.hunt #target::after,
+    body.hunt #stand {
+      display: none;
+    }
+    body.hunt #range {
+      touch-action: none;           /* 사냥터에서는 두 번 톡톡 해도 화면이 확대되지 않게 */
+    }
+    body.hunt #sight {
+      border-color: #FFEB3B;
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+    }
+    body.hunt #sight::before,
+    body.hunt #sight::after {
+      background: #FFEB3B;
+    }
+    #creature-svg {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1px;
+      height: 1px;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 1;
     }
 
     /* 별 기준 표시 */
@@ -819,6 +857,7 @@
    <div id="mover">                <!-- 2장: 과녁과 받침대를 함께 움직이는 틀 -->
     <svg id="stand"></svg>
     <div id="target">
+      <svg id="creature-svg"></svg> <!-- 3장: 동물과 터지는 효과 (화살보다 뒤) -->
       <svg id="arrow-svg">
         <defs>
           <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
@@ -870,6 +909,7 @@
     const target = document.getElementById("target");
     const stuckLayer = document.getElementById("stuck-arrows");
     const liveLayer = document.getElementById("live-arrow");
+    const creatureSvg = document.getElementById("creature-svg");
     const sight = document.getElementById("sight");
     const fireButton = document.getElementById("fire-button");
     const lastScoreBox = document.getElementById("last-score");
@@ -908,7 +948,18 @@
         start: "시작", shoot: "발사", results: "결과 보기", pause: "일시정지",
         soundOn: "소리 켬", soundOff: "소리 끔", shakeOn: "손떨림 켬", shakeOff: "손떨림 끔",
         langBtn: "EN", level: "레벨", total: "합계", pts: "점", locked: " (잠김)",
-        chapter1: "1장 · 자연의 사대", chapter2: "2장 · 황혼과 밤",
+        chapter1: "1장 · 자연의 사대", chapter2: "2장 · 황혼과 밤", chapter3: "3장 · 사냥꾼의 길",
+        kind_deer: "사슴", kind_rabbit: "토끼", kind_seal: "물개", kind_crab: "게", kind_fish: "물고기",
+        kind_camel: "낙타", kind_meerkat: "미어캣", kind_scorpion: "전갈", kind_eagle: "독수리",
+        rowTargets: "사냥감", rowControl: "조작", rowHuntMove: "움직임",
+        rowHits: "맞힌 사냥감", rowStreakHit: "최고 연속 명중", animalUnit: "{0}마리", streakHit: "{0}연속 명중!", rowAimSway: "조준경 흔들림",
+        ctrlPC: "마우스로 겨누고 스페이스바(또는 클릭)", ctrlTouch: "톡 쳐서 겨누고, 톡톡 두 번에 발사",
+        ptsEach: "{0} {1}점",
+        tipHunt: "3장 시작! 이제 과녁 대신 움직이는 동물을 맞힙니다. 화살이 1초 동안 날아가니 동물이 갈 쪽을 앞질러 겨누세요. 맞히면 펑! 작고 빠른 동물일수록 점수가 높습니다.",
+        tipHuntStop: "물개와 게는 가다 서다를 반복합니다. 멈춘 순간이 기회지만, 언제 다시 출발할지는 매번 조금씩 다릅니다.",
+        tipHuntJump: "물고기가 물 위로 튀어 오릅니다. 포물선을 그리며 떨어지는 자리를 미리 노리세요. 바람도 붑니다.",
+        tipHuntMole: "두더지 게임! 미어캣이 굴 네 곳 중 한 곳에서 쏙 나왔다가 금방 들어갑니다. 나오자마자 쏘세요.",
+        tipHuntDart: "전갈은 갑자기 방향을 바꾸고, 독수리는 오르락내리락하며 날아갑니다. 움직임을 끝까지 읽으세요.",
         noWind: "바람 없음", wind: "바람 {0} m/s",
         miss: "빗나감", timeUp: "시간 초과", streak: "{0}연속 10점!", go: "쏴!",
         message: "통과 기준 {0}점 · 최고 기록 {1}",
@@ -923,6 +974,11 @@
         sway: ["아주 작음", "작음", "보통", "큼", "과녁 밖까지"],
         windWords: ["약함", "보통", "강함", "아주 강함"], windChanges: ", 화살마다 바뀜",
         moveSide: "좌우로", moveBoth: "좌우·위아래로", fogLight: "안개", fogDark: "어둠",
+        patSlide: "좌우 왕복", patDwell: "양 끝에서 멈칫", patStopgo: "가다 서다", patUpDown: " + 위아래 8자",
+        patRegular: " (규칙적)", patLittle: " (조금 불규칙)", patMuch: " (꽤 불규칙)",
+        tipDwell: "이번 과녁은 양 끝에서 잠깐 멈칫합니다. 멈춘 순간에는 앞질러 겨냥할 필요가 없어요.",
+        tipStopgo: "이번 과녁은 가다 서다를 반복합니다. 서 있는 순간을 노리되, 다시 출발하는 박자를 조심하세요.",
+        tipJitter: "과녁의 빠르기와 폭이 조금씩 들쭉날쭉합니다. 규칙은 같지만 외워서는 못 맞힙니다.",
         tip1: "조준경이 10점 한가운데를 지나는 순간을 노려 발사하세요. 정중앙 작은 원에 맞으면 X입니다.",
         tipWind: "바람이 처음 붑니다. 날아가는 화살이 바람 방향으로 밀리니, 바람 반대쪽을 겨냥하세요. 위쪽 화살표가 바람 방향입니다.",
         tipGust: "돌풍이 처음 붑니다. 가끔 조준경이 확 밀렸다가 돌아옵니다. 밀리는 순간에는 쏘지 마세요.",
@@ -951,7 +1007,18 @@
         start: "Start", shoot: "Shoot", results: "Results", pause: "Pause",
         soundOn: "Sound on", soundOff: "Sound off", shakeOn: "Shake on", shakeOff: "Shake off",
         langBtn: "한국어", level: "Level", total: "Total", pts: "", locked: " (locked)",
-        chapter1: "Chapter 1 · Nature", chapter2: "Chapter 2 · Dusk & Night",
+        chapter1: "Chapter 1 · Nature", chapter2: "Chapter 2 · Dusk & Night", chapter3: "Chapter 3 · The Hunter's Path",
+        kind_deer: "Deer", kind_rabbit: "Rabbit", kind_seal: "Seal", kind_crab: "Crab", kind_fish: "Fish",
+        kind_camel: "Camel", kind_meerkat: "Meerkat", kind_scorpion: "Scorpion", kind_eagle: "Eagle",
+        rowTargets: "Targets", rowControl: "Controls", rowHuntMove: "Movement",
+        rowHits: "Animals hit", rowStreakHit: "Best hit streak", animalUnit: "{0}", streakHit: "{0} hits in a row!", rowAimSway: "Sight sway",
+        ctrlPC: "Aim with the mouse, Space (or click) to shoot", ctrlTouch: "Tap to aim, double-tap to shoot",
+        ptsEach: "{0} {1}",
+        tipHunt: "Chapter 3! Now you hunt moving animals instead of a target. Arrows fly for a second, so lead them. Hit one and — pop! Smaller, faster animals score more.",
+        tipHuntStop: "Seals and crabs stop and go. A stop is your chance, but when they move again changes every time.",
+        tipHuntJump: "Fish leap out of the water. Aim where the arc will carry them. Mind the wind, too.",
+        tipHuntMole: "Whack-a-mole! A meerkat pops out of one of four holes and ducks back fast. Shoot as soon as it appears.",
+        tipHuntDart: "Scorpions change direction without warning, and eagles rise and dip as they fly. Read the whole move.",
         noWind: "No wind", wind: "Wind {0} m/s",
         miss: "Miss", timeUp: "Time up", streak: "{0} tens in a row!", go: "Shoot!",
         message: "Pass {0} · Best {1}",
@@ -966,6 +1033,11 @@
         sway: ["Tiny", "Small", "Medium", "Large", "Beyond target"],
         windWords: ["Light", "Moderate", "Strong", "Very strong"], windChanges: ", changes each arrow",
         moveSide: "Side to side", moveBoth: "Side & up-down", fogLight: "Fog", fogDark: "Darkness",
+        patSlide: "Side to side", patDwell: "Pauses at the ends", patStopgo: "Stop and go", patUpDown: " + figure-eight",
+        patRegular: " (steady)", patLittle: " (a bit irregular)", patMuch: " (quite irregular)",
+        tipDwell: "This target pauses briefly at each end. While it is still, you don't need to lead it.",
+        tipStopgo: "This target stops and goes. Catch it while it stands still, but watch for the restart.",
+        tipJitter: "The target's speed and reach now vary a little. Same pattern, but you can't just memorize it.",
         tip1: "Shoot the moment the sight crosses the center of the 10 ring. Hit the tiny inner circle for an X.",
         tipWind: "Wind appears! Arrows drift with the wind, so aim against it. The arrow at the top shows its direction.",
         tipGust: "Gusts appear! Now and then the sight is shoved aside and comes back. Don't shoot during a gust.",
@@ -1028,56 +1100,81 @@
     //   boss    : 장의 마지막 보스 레벨
     const levels = [
       // ----- 1장: 자연의 사대 -----
-      { name: { ko: "초원", en: "Meadow" },                range: 52,  period: 2800, turn: 0.00040, tremor: 5,  wind: 0,  windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 97 },
-      { name: { ko: "해변", en: "Beach" },                 range: 66,  period: 2550, turn: 0.00048, tremor: 6,  wind: 0,  windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 96 },
-      { name: { ko: "계곡", en: "Valley" },                range: 78,  period: 2380, turn: 0.00056, tremor: 7,  wind: 14, windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 95 },
-      { name: { ko: "사막 오아시스", en: "Desert Oasis" }, range: 85,  period: 2250, turn: 0.00064, tremor: 7,  wind: 20, windChange: false, gust: 0,  heart: 0, radius: 150, time: 6, pass: 93 },
-      { name: { ko: "피라미드", en: "Pyramids" },          range: 98,  period: 2100, turn: 0.00072, tremor: 8,  wind: 24, windChange: false, gust: 18, heart: 0, radius: 150, time: 6, pass: 90 },
-      { name: { ko: "비 오는 옛 거리", en: "Rainy Old Street" }, range: 112, period: 1980, turn: 0.00082, tremor: 9,  wind: 28, windChange: false, gust: 22, heart: 0, radius: 150, time: 6, pass: 89 },
-      { name: { ko: "폭풍우 등대", en: "Storm Lighthouse" }, range: 126, period: 1880, turn: 0.00094, tremor: 10, wind: 32, windChange: true,  gust: 26, heart: 0, radius: 145, time: 5, pass: 86 },
-      { name: { ko: "토네이도", en: "Tornado" },           range: 142, period: 1780, turn: 0.00108, tremor: 11, wind: 36, windChange: true,  gust: 30, heart: 4, radius: 140, time: 5, pass: 82 },
-      { name: { ko: "히말라야 정상", en: "Himalayan Summit" }, range: 162, period: 1680, turn: 0.00124, tremor: 12, wind: 40, windChange: true,  gust: 34, heart: 5, radius: 135, time: 4, pass: 77 },
-      { name: { ko: "화산 분화구", en: "Volcano Crater" }, range: 185, period: 1580, turn: 0.00142, tremor: 14, wind: 46, windChange: true,  gust: 38, heart: 6, radius: 130, time: 4, pass: 70, boss: true }
+      { name: { ko: "초원", en: "Meadow" },                range: 52,  period: 2800, turn: 0.00040, tremor: 5,  wind: 0,  windChange: false, gust: 0,  heart: 0, radius: 150, time: 10, pass: 97 },
+      { name: { ko: "해변", en: "Beach" },                 range: 66,  period: 2550, turn: 0.00048, tremor: 6,  wind: 0,  windChange: false, gust: 0,  heart: 0, radius: 150, time: 10, pass: 96 },
+      { name: { ko: "계곡", en: "Valley" },                range: 78,  period: 2380, turn: 0.00056, tremor: 7,  wind: 14, windChange: false, gust: 0,  heart: 0, radius: 150, time: 10, pass: 95 },
+      { name: { ko: "사막 오아시스", en: "Desert Oasis" }, range: 85,  period: 2250, turn: 0.00064, tremor: 7,  wind: 20, windChange: false, gust: 0,  heart: 0, radius: 150, time: 10, pass: 93 },
+      { name: { ko: "피라미드", en: "Pyramids" },          range: 98,  period: 2100, turn: 0.00072, tremor: 8,  wind: 24, windChange: false, gust: 18, heart: 0, radius: 150, time: 10, pass: 90 },
+      { name: { ko: "비 오는 옛 거리", en: "Rainy Old Street" }, range: 112, period: 1980, turn: 0.00082, tremor: 9,  wind: 28, windChange: false, gust: 22, heart: 0, radius: 150, time: 8, pass: 89 },
+      { name: { ko: "폭풍우 등대", en: "Storm Lighthouse" }, range: 126, period: 1880, turn: 0.00094, tremor: 10, wind: 32, windChange: true,  gust: 26, heart: 0, radius: 145, time: 8, pass: 86 },
+      { name: { ko: "토네이도", en: "Tornado" },           range: 142, period: 1780, turn: 0.00108, tremor: 11, wind: 36, windChange: true,  gust: 30, heart: 4, radius: 140, time: 8, pass: 82 },
+      { name: { ko: "히말라야 정상", en: "Himalayan Summit" }, range: 162, period: 1680, turn: 0.00124, tremor: 12, wind: 40, windChange: true,  gust: 34, heart: 5, radius: 135, time: 8, pass: 77 },
+      { name: { ko: "화산 분화구", en: "Volcano Crater" }, range: 185, period: 1580, turn: 0.00142, tremor: 14, wind: 46, windChange: true,  gust: 38, heart: 6, radius: 130, time: 8, pass: 70, boss: true }
     ];
     levels.forEach(function (lv, i) {        // 1장은 사진 번호 = 레벨 번호, 과녁은 가만히
-      lv.photo = i + 1; lv.tone = ""; lv.moveX = 0; lv.moveY = 0; lv.movePeriod = 5000; lv.fog = 0; lv.chapter = 1;
+      lv.photo = i + 1; lv.tone = ""; lv.moveX = 0; lv.moveY = 0; lv.movePeriod = 5000; lv.movePattern = "slide"; lv.moveJitter = 0; lv.fog = 0; lv.chapter = 1;
     });
 
     // ----- 2장: 황혼과 밤 (레벨 11 ~ 20) -----
     //   1장 사진을 노을·안개·밤 분위기로 다시 쓰고, 과녁이 움직이기 시작합니다.
     //   흔들림·바람 같은 기본 난이도는 아래 계산식으로 레벨마다 조금씩 올라갑니다.
+    //   한 줄이 한 레벨입니다. 오른쪽으로 갈수록 숫자가 커지면 더 어려워집니다.
+    //   range 흔들림 폭 · tremor 손떨림 · wind 바람 · gust 돌풍 · heart 심장 박동
+    //   moveX/moveY 과녁이 움직이는 폭 · movePeriod 과녁 왕복 시간(작을수록 빠름) · fog 안개·어둠
+    //   movePattern 과녁이 움직이는 규칙: "slide" 좌우 왕복, "dwell" 양 끝에서 멈칫, "stopgo" 가다 서다
+    //   moveJitter  불규칙한 정도: 0이면 늘 똑같이, 클수록 빠르기·폭이 조금씩 들쭉날쭉 (판마다 달라짐)
     const chapter2Plan = [
-      { name: { ko: "노을 진 초원", en: "Sunset Meadow" },          photo: 1,  tone: "sunset", moveX: 50,  moveY: 0,  fog: 0,    pass: 94 },
-      { name: { ko: "노을 해변", en: "Sunset Beach" },              photo: 2,  tone: "sunset", moveX: 60,  moveY: 0,  fog: 0,    pass: 90 },
-      { name: { ko: "안개 계곡", en: "Misty Valley" },              photo: 3,  tone: "fog",    moveX: 60,  moveY: 0,  fog: 0.4, pass: 82 },
-      { name: { ko: "달빛 오아시스", en: "Moonlit Oasis" },          photo: 4,  tone: "night",  moveX: 70,  moveY: 0,  fog: 0.4, pass: 78 },
-      { name: { ko: "밤의 피라미드", en: "Pyramids at Night" },      photo: 5,  tone: "night",  moveX: 70,  moveY: 20, fog: 0.4, pass: 70 },
-      { name: { ko: "안개 낀 옛 거리", en: "Foggy Old Street" },     photo: 6,  tone: "fog",    moveX: 75,  moveY: 25, fog: 0.5,  pass: 63 },
-      { name: { ko: "한밤의 등대", en: "Midnight Lighthouse" },      photo: 7,  tone: "night",  moveX: 80,  moveY: 28, fog: 0.45, pass: 60 },
-      { name: { ko: "어둠 속 토네이도", en: "Tornado in the Dark" }, photo: 8,  tone: "night",  moveX: 85,  moveY: 30, fog: 0.45, pass: 57 },
-      { name: { ko: "별빛 히말라야", en: "Starlit Himalaya" },       photo: 9,  tone: "night",  moveX: 90,  moveY: 35, fog: 0.45,  pass: 52 },
-      { name: { ko: "분화구의 밤", en: "Crater at Night" },          photo: 10, tone: "night",  moveX: 95,  moveY: 40, fog: 0.5,  pass: 48, boss: true }
+      { name: { ko: "노을 진 초원", en: "Sunset Meadow" },          photo: 1,  tone: "sunset", range: 50,  period: 2700, tremor: 5,  wind: 12, windChange: false, gust: 0,  heart: 0, radius: 150, moveX: 45,  moveY: 0,  movePeriod: 6000, movePattern: "slide", moveJitter: 0, fog: 0,    time: 7, pass: 96 },
+      { name: { ko: "노을 해변", en: "Sunset Beach" },              photo: 2,  tone: "sunset", range: 58,  period: 2600, tremor: 5,  wind: 16, windChange: false, gust: 0,  heart: 0, radius: 150, moveX: 60,  moveY: 0,  movePeriod: 5600, movePattern: "slide", moveJitter: 0.3, fog: 0,    time: 7, pass: 93 },
+      { name: { ko: "안개 계곡", en: "Misty Valley" },              photo: 3,  tone: "fog",    range: 66,  period: 2500, tremor: 6,  wind: 20, windChange: false, gust: 0,  heart: 0, radius: 150, moveX: 65,  moveY: 0,  movePeriod: 5400, movePattern: "stopgo", moveJitter: 0.2, fog: 0.35, time: 7, pass: 86 },
+      { name: { ko: "달빛 오아시스", en: "Moonlit Oasis" },          photo: 4,  tone: "night",  range: 74,  period: 2400, tremor: 6,  wind: 22, windChange: false, gust: 16, heart: 0, radius: 148, moveX: 85,  moveY: 0,  movePeriod: 4800, movePattern: "dwell", moveJitter: 0.3, fog: 0.4,  time: 7, pass: 75 },
+      { name: { ko: "밤의 피라미드", en: "Pyramids at Night" },      photo: 5,  tone: "night",  range: 82,  period: 2300, tremor: 7,  wind: 24, windChange: false, gust: 18, heart: 0, radius: 146, moveX: 80,  moveY: 26, movePeriod: 4800, movePattern: "slide", moveJitter: 0.3, fog: 0.4,  time: 7, pass: 72 },
+      { name: { ko: "안개 낀 옛 거리", en: "Foggy Old Street" },     photo: 6,  tone: "fog",    range: 88,  period: 2200, tremor: 8,  wind: 27, windChange: true,  gust: 21, heart: 0, radius: 144, moveX: 85,  moveY: 28, movePeriod: 4600, movePattern: "dwell", moveJitter: 0.2, fog: 0.4, time: 6, pass: 62 },
+      { name: { ko: "한밤의 등대", en: "Midnight Lighthouse" },      photo: 7,  tone: "night",  range: 104, period: 2100, tremor: 9,  wind: 30, windChange: true,  gust: 24, heart: 4, radius: 142, moveX: 110, moveY: 36, movePeriod: 3950, movePattern: "stopgo", moveJitter: 0.4, fog: 0.5,  time: 6, pass: 57 },
+      { name: { ko: "어둠 속 토네이도", en: "Tornado in the Dark" }, photo: 8,  tone: "night",  range: 118, period: 2000, tremor: 10, wind: 34, windChange: true,  gust: 28, heart: 5, radius: 140, moveX: 110, moveY: 44, movePeriod: 3850, movePattern: "slide", moveJitter: 0.4, fog: 0.55, time: 6, pass: 51 },
+      { name: { ko: "별빛 히말라야", en: "Starlit Himalaya" },       photo: 9,  tone: "night",  range: 136, period: 1900, tremor: 11, wind: 38, windChange: true,  gust: 32, heart: 5, radius: 137, moveX: 115, moveY: 52, movePeriod: 3350, movePattern: "stopgo", moveJitter: 0.6, fog: 0.6,  time: 6, pass: 47 },
+      { name: { ko: "분화구의 밤", en: "Crater at Night" },          photo: 10, tone: "night",  range: 142, period: 1800, tremor: 12, wind: 42, windChange: true,  gust: 36, heart: 6, radius: 134, moveX: 120, moveY: 60, movePeriod: 3250, movePattern: "dwell", moveJitter: 0.6, fog: 0.55, time: 6, pass: 38, boss: true }
     ];
     chapter2Plan.forEach(function (p, i) {
-      const f = i / (chapter2Plan.length - 1);   // 장 안에서의 진행도: 첫 레벨 0 → 마지막 레벨 1
-      levels.push({
-        name: p.name, photo: p.photo, tone: p.tone, chapter: 2, boss: !!p.boss,
-        range: Math.round(45 + f * 85),          // 흔들림: 1장보다 작게 시작 (과녁이 움직이니까)
-        period: Math.round(2800 - f * 900),
-        turn: 0.00042 + f * 0.0009,
-        tremor: Math.round(4 + f * 7),
-        wind: Math.round(10 + f * 28),
-        windChange: i >= 5,
-        gust: i >= 3 ? Math.round(14 + f * 16) : 0,
-        heart: i >= 7 ? Math.round(4 + f * 2) : 0,
-        radius: Math.round(150 - f * 20),
-        time: i < 4 ? 7 : i < 8 ? 6 : 5,          // 과녁이 움직이니 1장보다 시간을 조금 넉넉히
-        pass: p.pass,
-        moveX: p.moveX, moveY: p.moveY,
-        movePeriod: Math.round(5600 - f * 1400),
-        fog: p.fog
-      });
+      const lv = Object.assign({}, p);
+      lv.chapter = 2;
+      lv.boss = !!p.boss;
+      lv.turn = 0.00045 + i * 0.0001;          // 조준경이 도는 빠르기: 레벨마다 조금씩 빨라짐
+      levels.push(lv);
     });
+    // ----- 3장: 사냥꾼의 길 (레벨 21 ~ 25, 26 ~ 30은 다음에) -----
+    //   과녁 대신 움직이는 동물을 맞힙니다. PC는 마우스로 겨누고 스페이스바, 폰은 톡 쳐서 겨누고 톡톡 두 번에 발사.
+    //   spawns : 이 레벨에 나오는 동물들. 한 줄에 한 마리씩 나오고, 맞히거나 사라지면 gap(1/1000초) 뒤에 새로 나옴
+    //            speed는 그 동물의 기본 빠르기에 곱하는 수 (1.2면 20% 빠름)
+    //   jitter : 불규칙한 정도 (0 규칙적 ~ 1 아주 불규칙). 빠르기, 멈추는 시간, 나타나 있는 시간이 들쭉날쭉해짐
+    //   range  : 겨눈 자리 주변에서 조준경이 흔들리는 폭 (1·2장보다 훨씬 작음)
+    //   tipKey : 시작 카드에 "새로 등장"으로 보여 줄 안내 문장
+    const chapter3Plan = [
+      { name: { ko: "초원의 사냥", en: "Meadow Hunt" },       photo: 1, tipKey: "tipHunt",
+        spawns: [{ kind: "deer", speed: 1.0, gap: [500, 1400] }, { kind: "rabbit", speed: 1.0, gap: [400, 1200] }],
+        jitter: 0,   range: 8,  tremor: 3, wind: 0,  time: 8, pass: 56 },
+      { name: { ko: "해변의 사냥", en: "Beach Hunt" },        photo: 2, tipKey: "tipHuntStop",
+        spawns: [{ kind: "seal", speed: 1.0, gap: [500, 1400] }, { kind: "crab", speed: 1.0, gap: [400, 1200] }],
+        jitter: 0.2, range: 10, tremor: 3, wind: 0,  time: 8, pass: 51 },
+      { name: { ko: "계곡의 사냥", en: "Valley Hunt" },       photo: 3, tipKey: "tipHuntJump",
+        spawns: [{ kind: "fish", speed: 1.0, gap: [300, 1100] }, { kind: "fish", speed: 1.0, gap: [600, 1500] }],
+        jitter: 0.2, range: 12, tremor: 4, wind: 8, time: 8, pass: 49 },
+      { name: { ko: "오아시스의 사냥", en: "Oasis Hunt" },    photo: 4, tipKey: "tipHuntMole",
+        spawns: [{ kind: "meerkat", speed: 1.0, gap: [300, 1100] }, { kind: "camel", speed: 1.0, gap: [2000, 3500] }],
+        holes: [-195, -70, 70, 195],
+        jitter: 0.35, range: 13, tremor: 4, wind: 14, time: 8, pass: 47 },
+      { name: { ko: "피라미드의 사냥", en: "Pyramid Hunt" },  photo: 5, tipKey: "tipHuntDart",
+        spawns: [{ kind: "scorpion", speed: 1.0, gap: [500, 1400] }, { kind: "eagle", speed: 1.0, gap: [700, 1800] }],
+        jitter: 0.4, range: 16, tremor: 5, wind: 18, time: 8, pass: 36, boss: false }
+    ];
+    chapter3Plan.forEach(function (p) {
+      levels.push(Object.assign({
+        chapter: 3, hunt: true, tone: "", boss: false,
+        period: 2400, turn: 0.0006, windChange: p.wind > 0, gust: 0, heart: 0, radius: 150,
+        moveX: 0, moveY: 0, movePeriod: 5000, movePattern: "slide", moveJitter: 0, fog: 0
+      }, p));
+    });
+
     //   time : 한 발당 제한시간 (초). 높은 레벨일수록 짧아서 더 긴장됨
     //   pass : 다음 레벨로 가는 통과 점수. 난이도가 오르는 만큼 조금씩 낮아짐
     //          (모의 실험에서 숙련자가 한 판에 약 40%, 세 판 안에 약 80% 통과하도록 맞춤.
@@ -1202,11 +1299,32 @@
       windArrow.style.transform = "rotate(" + (Math.atan2(windY, windX) * 180 / Math.PI) + "deg)";
     }
 
-    // 2장: 지금 시각에 과녁이 제자리에서 얼마나 움직여 있는가 (좌우는 왕복, 위아래는 8자)
-    function targetOffset(time) {
+    // 2장: 지금 시각에 과녁이 제자리에서 얼마나 움직여 있는가
+    //   레벨마다 정해진 "규칙"(무늬)이 있어서 익히면 잘 맞힐 수 있고,
+    //   moveJitter만큼 빠르기와 폭이 조금씩 들쭉날쭉해서 외워서 맞히기는 어렵게 함
+    let moveSeed = [0, 0, 0];                  // 판마다 새로 뽑는 불규칙의 씨앗
+    function newMoveSeed() {
+      moveSeed = [Math.random() * 1000, Math.random() * 1000, Math.random() * 1000];
+    }
+    function targetOffset(time, frozen) {
       if (!L.moveX && !L.moveY) return { x: 0, y: 0 };
-      const ph = time * 2 * Math.PI / L.movePeriod;
-      return { x: Math.sin(ph) * L.moveX, y: Math.sin(ph * 2) * L.moveY };
+      const J = L.moveJitter || 0;
+      const jt = frozen === undefined ? time : frozen;   // 불규칙 부분을 읽는 시각
+      // p: 지금까지 몇 번 왕복했나. 불규칙이 있으면 빨라졌다 느려졌다 함
+      let p = time / L.movePeriod +
+              J * 0.18 * (Math.sin(jt / 1700 + moveSeed[0]) + 0.6 * Math.sin(jt / 2900 + moveSeed[1]));
+      if (L.movePattern === "stopgo") {
+        // 가다 서다: 한 왕복을 세 토막으로 나눠, 토막마다 75% 동안 가고 25% 동안 섬
+        const seg = p * 3, k = Math.floor(seg), f = Math.min(1, (seg - k) / 0.75);
+        p = (k + f * f * (3 - 2 * f)) / 3;    // 출발·정지할 때 부드럽게
+      }
+      let sx = Math.sin(p * 2 * Math.PI);
+      if (L.movePattern === "dwell") {
+        // 양 끝에서 멈칫: 끝 부분을 평평하게 잘라 잠깐 머무르게
+        sx = Math.max(-1, Math.min(1, sx * 1.25));
+      }
+      const amp = 1 + J * 0.15 * Math.sin(jt / 2300 + moveSeed[2]);   // 폭도 조금씩 달라짐
+      return { x: sx * L.moveX * amp, y: Math.sin(p * 4 * Math.PI) * L.moveY * amp };
     }
 
     // 2장: 안개·어둠의 진하기. 짙어졌다 옅어지기를 천천히 반복
@@ -1214,6 +1332,447 @@
       if (!L.fog) return 0;
       const wave = 0.5 + 0.5 * Math.sin(time / 1300) * Math.sin(time / 2900 + 1);
       return L.fog * (0.35 + 0.65 * wave);
+    }
+
+    // ===== 7-1. 3장 사냥: 동물의 움직임 =====
+    //   사냥터는 가로 FIELD_W, 세로 FIELD_H (가운데가 0, 0). 땅은 아래쪽(y가 +), 하늘은 위쪽(y가 -)
+    /* HUNT-MOTION-START (모의 실험 프로그램도 이 부분을 그대로 읽어 씀) */
+    const FIELD_W = 560, FIELD_H = 360;
+    const HALF_W = FIELD_W / 2;
+
+    // 동물 종류: points 점수, beh 움직임, speed 빠르기(px/초), lane 다니는 높이, rx·ry·oy 맞는 범위(타원)
+    const KINDS = {
+      deer:     { points: 5,  beh: "walk",   speed: 46,  lane: [70, 120],   rx: 38, ry: 30, oy: -8 },
+      rabbit:   { points: 8,  beh: "hop",    speed: 78,  lane: [110, 150],  rx: 20, ry: 18, oy: -4 },
+      seal:     { points: 6,  beh: "stopgo", speed: 70,  lane: [95, 140],   rx: 34, ry: 18, oy: -4, moveT: 1300, stopT: 1100 },
+      crab:     { points: 9,  beh: "stopgo", speed: 115, lane: [125, 155],  rx: 24, ry: 15, oy: -2, moveT: 750,  stopT: 800 },
+      fish:     { points: 10, beh: "jump",   speed: 0,   lane: [135, 135],  rx: 24, ry: 15, oy: 0 },
+      camel:    { points: 5,  beh: "walk",   speed: 34,  lane: [55, 80],    rx: 42, ry: 36, oy: -14 },
+      meerkat:  { points: 10, beh: "mole",   speed: 0,   lane: [120, 120],  rx: 16, ry: 27, oy: -4 },
+      scorpion: { points: 9,  beh: "dart",   speed: 105, lane: [80, 150],   rx: 26, ry: 15, oy: -2 },
+      eagle:    { points: 8,  beh: "fly",    speed: 125, lane: [-125, -70], rx: 34, ry: 18, oy: 0 }
+    };
+
+    // 정해진 씨앗으로 0~1 사이 "가짜 무작위 수" (같은 동물은 늘 같은 순서로 들쭉날쭉하도록)
+    function rnd(seed, i) {
+      const v = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
+      return v - Math.floor(v);
+    }
+    function smooth01(f) { return f * f * (3 - 2 * f); }
+
+    // 새 동물 한 마리 만들기
+    function newCreature(spec, time, lv) {
+      const K = KINDS[spec.kind];
+      const c = {
+        kind: spec.kind, beh: K.beh, born: time, alive: true,
+        dir: Math.random() < 0.5 ? 1 : -1,
+        lane: K.lane[0] + Math.random() * (K.lane[1] - K.lane[0]),
+        speed: K.speed * (spec.speed || 1),
+        seed: Math.random() * 1000,
+        J: lv.jitter || 0,
+        x0: 0
+      };
+      if (c.beh === "jump") c.x0 = (Math.random() - 0.5) * (FIELD_W - 160);
+      if (c.beh === "mole") {
+        const holes = lv.holes || [0];
+        c.x0 = holes[Math.floor(Math.random() * holes.length)];
+        c.stay = 1800;          // 화살이 1.1초 날아가니, 사람이 보고 쏴도 맞을 수 있게 넉넉히
+      }
+      if (c.beh === "dart") c.x0 = (Math.random() - 0.5) * (FIELD_W - 160);
+      return c;
+    }
+
+    // 동물이 지금(time) 어디에 어떤 모습으로 있는가
+    //   돌려주는 값: x, y 몸 가운데 / vis 보이는 정도(0~1) / dir 보는 방향 / ph 다리·날개 움직임 / rot 기울기 / done 퇴장했나
+    function creaturePos(c, time) {
+      const dt = time - c.born;
+      const J = c.J;
+      const out = { x: 0, y: c.lane, vis: 1, dir: c.dir, ph: 0, rot: 0, done: false, pop: 1 };
+      const enterX = -c.dir * (HALF_W + 70);
+
+      if (c.beh === "walk" || c.beh === "hop" || c.beh === "fly") {
+        // 일정하게 가로지름. 불규칙이 있으면 빨라졌다 느려졌다 (그래도 뒤로 가지는 않음)
+        const P = 2600, A = J * 0.45 * P / (2 * Math.PI);
+        const s = dt + A * (Math.sin(2 * Math.PI * dt / P + c.seed) - Math.sin(c.seed));
+        const dist = c.speed * s / 1000;
+        out.x = enterX + c.dir * dist;
+        out.ph = dist / 9;
+        if (c.beh === "hop") out.y = c.lane - Math.abs(Math.sin(Math.PI * dt / 420)) * 15;
+        if (c.beh === "fly") {
+          out.y = c.lane + 28 * Math.sin(2 * Math.PI * dt / (2300 - J * 700) + c.seed);
+          out.ph = dt / 85;
+        }
+        out.done = dist > FIELD_W + 150;
+      }
+      else if (c.beh === "stopgo") {
+        // 가다 서다: 가는 시간과 서는 시간이 불규칙만큼 매번 조금씩 다름
+        const K = KINDS[c.kind];
+        let t = 0, dist = 0, i = 0, moving = false;
+        while (i < 60) {
+          const mv = K.moveT * (1 + J * (rnd(c.seed, i) - 0.5));
+          const st = K.stopT * (1 + J * 1.4 * (rnd(c.seed, i + 100) - 0.5));
+          if (dt < t + mv) { dist += c.speed * mv / 1000 * smooth01((dt - t) / mv); moving = true; break; }
+          dist += c.speed * mv / 1000;
+          if (dt < t + mv + st) break;
+          t += mv + st; i++;
+        }
+        out.x = enterX + c.dir * dist;
+        out.ph = moving ? dt / 70 : 0;
+        out.done = dist > FIELD_W + 150;
+      }
+      else if (c.beh === "jump") {
+        // 물고기: 물 위로 포물선을 그리며 튀어 올랐다가 다시 들어감
+        const D = 1550 * (1 + J * 0.5 * (rnd(c.seed, 1) - 0.5));
+        const H = 125 * (0.8 + 0.4 * rnd(c.seed, 2));
+        const u = dt / D;
+        if (u < 0 || u > 1) { out.vis = 0; out.done = u > 1; return out; }
+        out.x = c.x0 + c.dir * 70 * u;
+        out.y = c.lane - 4 * H * u * (1 - u);
+        out.rot = Math.atan2(-4 * H * (1 - 2 * u), c.dir * 70) * 180 / Math.PI;
+        out.vis = out.y < c.lane - 8 ? 1 : 0.3;
+      }
+      else if (c.beh === "mole") {
+        // 미어캣: 굴에서 쏙 올라왔다가 잠깐 있다가 쏙 들어감. 불규칙하면 있는 시간이 짧아지고 들쭉날쭉
+        const rise = 170, sink = 170;
+        const stay = c.stay * (1 - J * 0.9 * rnd(c.seed, 3));   // 불규칙할수록 일찍 들어가기도 함
+        if (dt < rise) out.pop = smooth01(dt / rise);
+        else if (dt < rise + stay) out.pop = 1;
+        else if (dt < rise + stay + sink) out.pop = 1 - smooth01((dt - rise - stay) / sink);
+        else { out.pop = 0; out.done = true; }
+        out.x = c.x0;
+        out.y = c.lane + (1 - out.pop) * 46;
+        out.vis = out.pop > 0.55 ? 1 : 0.3;
+        out.ph = dt / 300;
+      }
+      else if (c.beh === "dart") {
+        // 전갈: 모래 위를 달리다가 갑자기 방향을 바꿈. 8초 뒤 모래 속으로 사라짐
+        const life = 8000;
+        let px = c.x0, py = c.lane, t = 0, i = 0, vx = 0;
+        while (t < dt && i < 40) {
+          const seg = (500 + 900 * rnd(c.seed, i)) * (1 - J * 0.35);
+          const ang = rnd(c.seed, i + 50) * Math.PI * 2;
+          const step = Math.min(seg, dt - t);
+          vx = Math.cos(ang);
+          px += vx * c.speed * step / 1000;
+          py += Math.sin(ang) * c.speed * 0.45 * step / 1000;
+          // 사냥터 밖으로 나가면 튕겨 돌아옴
+          if (px > HALF_W - 40) px = 2 * (HALF_W - 40) - px;
+          if (px < -HALF_W + 40) px = 2 * (-HALF_W + 40) - px;
+          if (py > 150) py = 300 - py;
+          if (py < 80) py = 160 - py;
+          t += seg; i++;
+        }
+        out.x = px; out.y = py;
+        out.dir = vx >= 0 ? 1 : -1;
+        out.ph = dt / 60;
+        const fadeIn = Math.min(1, dt / 350), fadeOut = Math.min(1, (life - dt) / 350);
+        out.pop = Math.max(0, Math.min(fadeIn, fadeOut));
+        out.vis = out.pop > 0.5 ? 1 : 0.3;
+        out.done = dt > life;
+      }
+      return out;
+    }
+
+    // 화살이 (hx, hy)에 닿았을 때 맞은 동물 찾기 (가장 가운데에 가깝게 맞은 동물)
+    function findHitCreature(list, hx, hy, time) {
+      let best = null, bestD = 1;
+      list.forEach(function (c) {
+        if (!c.alive) return;
+        const p = creaturePos(c, time);
+        if (p.vis < 0.5 || p.done) return;
+        const K = KINDS[c.kind];
+        const dx = (hx - p.x) / K.rx, dy = (hy - (p.y + K.oy)) / K.ry;
+        const d = dx * dx + dy * dy;           // 1보다 작으면 타원 안
+        if (d < bestD) { bestD = d; best = c; }
+      });
+      return best;
+    }
+    /* HUNT-MOTION-END */
+
+    // ===== 7-2. 3장 사냥: 동물이 나오고 사라지는 관리 =====
+    let creatures = [];        // 지금 사냥터에 있는 동물들
+    let spawnSlots = [];       // 레벨 표의 spawns 한 줄마다 한 칸: 지금 나와 있는 동물, 다음에 나올 시각
+    let bursts = [];           // 맞혀서 터지는 효과들
+    let ptrX = 0, ptrY = 0;    // 마우스·손가락이 가리키는 자리 (사냥터 기준)
+    let ctrlX = 0, ctrlY = 0;  // 조준경 중심 (가리키는 자리를 부드럽게 따라감)
+    let missFadeAt = -1;       // 빗나간 화살이 사라지기 시작한 시각
+
+    function huntReset() {
+      creatures = [];
+      bursts = [];
+      const now = gameNow();
+      spawnSlots = (L.spawns || []).map(function (spec, i) {
+        return { spec: spec, creature: null, nextAt: now + 300 + i * 700 };
+      });
+      ptrX = 0; ptrY = 60; ctrlX = 0; ctrlY = 60;
+      missFadeAt = -1;
+    }
+
+    function huntUpdate(time) {
+      spawnSlots.forEach(function (slot) {
+        const c = slot.creature;
+        if (c && (!c.alive || creaturePos(c, time).done)) {
+          slot.creature = null;
+          const g = slot.spec.gap;
+          slot.nextAt = time + g[0] + Math.random() * (g[1] - g[0]);
+        }
+        if (!slot.creature && time >= slot.nextAt) {
+          slot.creature = newCreature(slot.spec, time, L);
+        }
+      });
+      creatures = spawnSlots.map(function (s) { return s.creature; }).filter(Boolean);
+      bursts = bursts.filter(function (b) { return time - b.t0 < 750; });
+    }
+
+    // 맞혔을 때: 별과 꽃가루가 터지며 사라짐
+    function addBurst(x, y, time) {
+      bursts.push({ x: x, y: y, t0: time, seed: Math.random() * 1000 });
+    }
+
+    function drawBursts(time) {
+      const colors = ["#FFD93B", "#FF6B6B", "#6BCBFF", "#B4FF6B", "#FFFFFF", "#FF9F1C"];
+      let svg = "";
+      bursts.forEach(function (b) {
+        const p = Math.min(1, (time - b.t0) / 650);
+        const e = 1 - Math.pow(1 - p, 3);
+        svg += '<circle cx="' + b.x + '" cy="' + b.y + '" r="' + (8 + 46 * e) + '" fill="#FFFFFF" opacity="' + (0.55 * (1 - p)) + '"/>';
+        svg += '<circle cx="' + b.x + '" cy="' + b.y + '" r="' + (12 + 64 * e) + '" fill="none" stroke="#FFF6C8" stroke-width="' + (4 * (1 - p) + 0.5) + '" opacity="' + (1 - p) + '"/>';
+        for (let i = 0; i < 14; i++) {
+          const a = rnd(b.seed, i) * Math.PI * 2;
+          const dist = (40 + 50 * rnd(b.seed, i + 20)) * e;
+          const px = b.x + Math.cos(a) * dist, py = b.y + Math.sin(a) * dist + 30 * p * p;
+          const col = colors[i % colors.length];
+          const sz = (i % 2 ? 6 : 4) * (1 - p * 0.6);
+          if (i % 2) {      // 별
+            svg += '<polygon points="' + starPoints(px, py, sz, sz * 0.45) + '" fill="' + col + '" opacity="' + (1 - p) + '"/>';
+          } else {          // 꽃가루 조각
+            svg += '<rect x="' + (px - sz / 2) + '" y="' + (py - sz / 4) + '" width="' + sz + '" height="' + (sz / 2) + '" fill="' + col + '" opacity="' + (1 - p) +
+                   '" transform="rotate(' + (a * 57 + p * 300) + ' ' + px + ' ' + py + ')"/>';
+          }
+        }
+      });
+      return svg;
+    }
+    function starPoints(cx, cy, r1, r2) {
+      let pts = "";
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? r2 : r1, a = -Math.PI / 2 + i * Math.PI / 5;
+        pts += (cx + Math.cos(a) * r).toFixed(1) + "," + (cy + Math.sin(a) * r).toFixed(1) + " ";
+      }
+      return pts;
+    }
+
+    // 마우스·손가락 위치를 사냥터 좌표로 바꾸기
+    function fieldPoint(clientX, clientY) {
+      const r = target.getBoundingClientRect();
+      const scale = r.width / FIELD_W;
+      let fx = (clientX - (r.left + r.width / 2)) / scale;
+      let fy = (clientY - (r.top + r.height / 2)) / scale;
+      fx = Math.max(-HALF_W, Math.min(HALF_W, fx));
+      fy = Math.max(-FIELD_H / 2, Math.min(FIELD_H / 2, fy));
+      return { x: fx, y: fy };
+    }
+
+    // ===== 7-3. 3장 사냥: 동물 그리기 (오른쪽을 보는 모습으로 그리고, 왼쪽으로 갈 때는 뒤집음) =====
+    function drawCreatures(time) {
+      // 사냥터 밖(들어오고 나가는 중)에서는 안 보이게 사냥터 크기로 잘라 그림
+      let svg = '<defs><clipPath id="field-clip"><rect x="' + (-HALF_W) + '" y="' + (-FIELD_H / 2 - 40) + '" width="' + FIELD_W + '" height="' + (FIELD_H + 80) + '"/></clipPath></defs><g clip-path="url(#field-clip)">';
+      if (L.holes) {                         // 미어캣 굴 (늘 보임)
+        L.holes.forEach(function (hx) {
+          svg += '<ellipse cx="' + hx + '" cy="' + (KINDS.meerkat.lane[0] + 22) + '" rx="20" ry="6" fill="#2A1A0C" opacity="0.85"/>';
+        });
+      }
+      creatures.forEach(function (c) {
+        if (!c.alive) return;
+        const p = creaturePos(c, time);
+        if (p.done || (p.vis === 0 && c.beh === "jump")) return;
+        const art = CREATURE_ART[c.kind](p, c);
+        const op = c.beh === "dart" ? p.pop : 1;
+        svg += '<g transform="translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')" opacity="' + op + '">' + art + '</g>';
+      });
+      if (L.holes) {                         // 굴 앞쪽 흙더미 (미어캣보다 앞에 그려서 몸 아래쪽을 가림)
+        L.holes.forEach(function (hx) {
+          const y = KINDS.meerkat.lane[0] + 24;
+          svg += '<path d="M' + (hx - 30) + ',' + (y + 4) + ' Q' + hx + ',' + (y - 10) + ' ' + (hx + 30) + ',' + (y + 4) + ' Z" fill="#A27B4C"/>' +
+                 '<path d="M' + (hx - 30) + ',' + (y + 4) + ' Q' + hx + ',' + (y - 10) + ' ' + (hx + 30) + ',' + (y + 4) + '" fill="none" stroke="#7A5A34" stroke-width="2"/>';
+        });
+      }
+      return svg + '</g>' + drawBursts(time);
+    }
+
+    function flip(p) { return p.dir < 0 ? ' transform="scale(-1 1)"' : ''; }
+
+    const CREATURE_ART = {
+      deer: function (p) {
+        const s = Math.sin(p.ph) * 7;
+        let legs = "";
+        [[-24, 1], [-15, -1], [17, -1], [26, 1]].forEach(function (l) {
+          legs += '<line x1="' + l[0] + '" y1="8" x2="' + (l[0] + s * l[1]) + '" y2="34" stroke="#6B4019" stroke-width="4" stroke-linecap="round"/>';
+        });
+        return '<g' + flip(p) + '>' + legs +
+          '<ellipse cx="0" cy="0" rx="34" ry="15" fill="#A86A32"/>' +
+          '<ellipse cx="3" cy="6" rx="25" ry="7" fill="#D9A066" opacity="0.8"/>' +
+          '<circle cx="-8" cy="-7" r="2" fill="#F3E0C0"/><circle cx="4" cy="-9" r="2" fill="#F3E0C0"/><circle cx="-18" cy="-4" r="1.8" fill="#F3E0C0"/>' +
+          '<ellipse cx="-33" cy="-6" rx="5" ry="4" fill="#FFFFFF"/>' +
+          '<path d="M22,-6 L33,-30 L42,-26 L33,2 Z" fill="#A86A32"/>' +
+          '<ellipse cx="40" cy="-30" rx="11" ry="7" fill="#A86A32"/>' +
+          '<ellipse cx="49" cy="-28" rx="5" ry="4" fill="#7A4A22"/><circle cx="53" cy="-29" r="2" fill="#222"/>' +
+          '<ellipse cx="33" cy="-38" rx="3" ry="7" fill="#8A5426" transform="rotate(-35 33 -38)"/>' +
+          '<circle cx="42" cy="-32" r="1.8" fill="#111"/>' +
+          '<path d="M38,-36 L36,-52 M36,-46 L30,-53 M37,-43 L43,-55" stroke="#5A3A18" stroke-width="2.5" stroke-linecap="round" fill="none"/>' +
+          '</g>';
+      },
+      rabbit: function (p) {
+        return '<g' + flip(p) + '>' +
+          '<ellipse cx="-6" cy="11" rx="10" ry="3.5" fill="#9E968B"/>' +
+          '<ellipse cx="0" cy="0" rx="16" ry="12" fill="#BDB5AA"/>' +
+          '<ellipse cx="2" cy="4" rx="10" ry="6" fill="#E6E0D6"/>' +
+          '<circle cx="-15" cy="-3" r="5" fill="#FFFFFF"/>' +
+          '<circle cx="14" cy="-8" r="9" fill="#BDB5AA"/>' +
+          '<ellipse cx="11" cy="-24" rx="3.5" ry="11" fill="#BDB5AA" transform="rotate(-12 11 -24)"/>' +
+          '<ellipse cx="11" cy="-24" rx="1.6" ry="8" fill="#F2B8C6" transform="rotate(-12 11 -24)"/>' +
+          '<ellipse cx="17" cy="-23" rx="3.5" ry="11" fill="#B0A89D" transform="rotate(14 17 -23)"/>' +
+          '<circle cx="18" cy="-10" r="1.7" fill="#111"/><circle cx="22.5" cy="-6" r="1.4" fill="#E58FA5"/>' +
+          '</g>';
+      },
+      seal: function (p) {
+        const f = Math.sin(p.ph) * 18;
+        return '<g' + flip(p) + '>' +
+          '<path d="M-36,8 Q-32,-14 0,-12 Q20,-12 27,-24 Q33,-32 39,-23 Q42,-10 31,4 Q12,14 -36,8 Z" fill="#5E6B75"/>' +
+          '<path d="M-28,8 Q0,12 28,3 Q14,9 -28,10 Z" fill="#8A97A0"/>' +
+          '<path d="M-36,8 L-46,2 L-44,12 Z" fill="#4A555E"/>' +
+          '<ellipse cx="10" cy="8" rx="10" ry="3.5" fill="#4A555E" transform="rotate(' + (20 + f) + ' 4 8)"/>' +
+          '<circle cx="33" cy="-23" r="2.2" fill="#111"/><circle cx="40" cy="-19" r="1.6" fill="#222"/>' +
+          '<path d="M38,-17 L47,-19 M38,-16 L47,-14" stroke="#DDD" stroke-width="0.8"/>' +
+          '</g>';
+      },
+      crab: function (p) {
+        const w = Math.sin(p.ph) * 4;
+        let legs = "";
+        [-1, 1].forEach(function (side) {
+          for (let i = 0; i < 3; i++) {
+            const bx = side * (8 + i * 5), wob = (i % 2 ? w : -w);
+            legs += '<polyline points="' + bx + ',4 ' + (bx + side * 10) + ',' + (2 + wob) + ' ' + (bx + side * 14) + ',' + (12 + wob) + '" fill="none" stroke="#B83420" stroke-width="2.5" stroke-linecap="round"/>';
+          }
+        });
+        return legs +
+          '<ellipse cx="0" cy="0" rx="18" ry="11" fill="#E2452B"/>' +
+          '<ellipse cx="0" cy="-3" rx="12" ry="5" fill="#F07A5F" opacity="0.7"/>' +
+          '<line x1="-5" y1="-9" x2="-6" y2="-17" stroke="#B83420" stroke-width="2"/><line x1="5" y1="-9" x2="6" y2="-17" stroke="#B83420" stroke-width="2"/>' +
+          '<circle cx="-6" cy="-18" r="3" fill="#FFF"/><circle cx="6" cy="-18" r="3" fill="#FFF"/>' +
+          '<circle cx="-6" cy="-18" r="1.4" fill="#111"/><circle cx="6" cy="-18" r="1.4" fill="#111"/>' +
+          '<circle cx="-24" cy="-8" r="7" fill="#E2452B"/><circle cx="24" cy="-8" r="7" fill="#E2452B"/>' +
+          '<path d="M-29,-12 L-22,-9 L-29,-6" fill="#FBE3D8"/><path d="M29,-12 L22,-9 L29,-6" fill="#FBE3D8"/>';
+      },
+      fish: function (p) {
+        return '<g transform="rotate(' + p.rot.toFixed(1) + ')"><g' + flip({ dir: Math.cos(p.rot * Math.PI / 180) < 0 ? -1 : 1 }) + '>' +
+          '<polygon points="-18,0 -32,-10 -29,0 -32,10" fill="#E8833A"/>' +
+          '<ellipse cx="0" cy="0" rx="21" ry="9" fill="#9CC3DE"/>' +
+          '<path d="M-18,-2 Q0,-12 20,-2 Q0,-6 -18,-2 Z" fill="#5E8FB5"/>' +
+          '<path d="M-4,-8 L4,-15 L8,-8 Z" fill="#E8833A"/>' +
+          '<circle cx="13" cy="-2" r="2.2" fill="#111"/>' +
+          '<path d="M-6,3 Q2,6 10,3" stroke="#D9EAF4" stroke-width="1.2" fill="none"/>' +
+          '</g></g>';
+      },
+      camel: function (p) {
+        const s = Math.sin(p.ph) * 6;
+        let legs = "";
+        [[-26, 1], [-17, -1], [18, -1], [27, 1]].forEach(function (l) {
+          legs += '<line x1="' + l[0] + '" y1="10" x2="' + (l[0] + s * l[1]) + '" y2="46" stroke="#9C7A48" stroke-width="5" stroke-linecap="round"/>';
+        });
+        return '<g' + flip(p) + '>' + legs +
+          '<ellipse cx="0" cy="0" rx="36" ry="16" fill="#C9A26B"/>' +
+          '<ellipse cx="-4" cy="-16" rx="18" ry="13" fill="#C9A26B"/>' +
+          '<path d="M-36,-2 Q-44,6 -40,16" stroke="#9C7A48" stroke-width="3" fill="none"/>' +
+          '<path d="M26,-6 Q38,-14 40,-30 L49,-30 Q48,-10 34,4 Z" fill="#C9A26B"/>' +
+          '<ellipse cx="49" cy="-33" rx="11" ry="6.5" fill="#C9A26B"/>' +
+          '<ellipse cx="44" cy="-39" rx="2.5" ry="3.5" fill="#A8834F"/>' +
+          '<circle cx="51" cy="-35" r="1.8" fill="#111"/><path d="M57,-31 Q60,-30 58,-28" stroke="#6B4F2A" fill="none"/>' +
+          '</g>';
+      },
+      meerkat: function (p, c) {
+        // 굴 위쪽만 보이게 잘라 그림 (굴 속으로 들어가면 몸 아래쪽이 흙에 가려짐)
+        const id = "mk" + Math.round(c.seed * 1000);
+        const clipY = KINDS.meerkat.lane[0] + 22 - p.y;      // 굴 입구 높이 (동물 좌표 기준)
+        const look = Math.sin(p.ph) * 3;
+        return '<defs><clipPath id="' + id + '"><rect x="-40" y="-80" width="80" height="' + (80 + clipY) + '"/></clipPath></defs>' +
+          '<g clip-path="url(#' + id + ')">' +
+          '<ellipse cx="0" cy="2" rx="11" ry="23" fill="#C8A06A"/>' +
+          '<ellipse cx="0" cy="6" rx="6.5" ry="16" fill="#E6CCA0"/>' +
+          '<path d="M-9,-6 Q-14,2 -8,6 M9,-6 Q14,2 8,6" stroke="#B08850" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+          '<ellipse cx="' + look + '" cy="-26" rx="9" ry="8" fill="#C8A06A"/>' +
+          '<ellipse cx="' + (look - 3.5) + '" cy="-27" rx="2.6" ry="3" fill="#3A2A1A"/><ellipse cx="' + (look + 3.5) + '" cy="-27" rx="2.6" ry="3" fill="#3A2A1A"/>' +
+          '<circle cx="' + (look - 3.5) + '" cy="-27.5" r="1" fill="#FFF"/><circle cx="' + (look + 3.5) + '" cy="-27.5" r="1" fill="#FFF"/>' +
+          '<ellipse cx="' + look + '" cy="-21" rx="2" ry="1.4" fill="#222"/>' +
+          '<circle cx="' + (look - 8) + '" cy="-31" r="2.4" fill="#A8804A"/><circle cx="' + (look + 8) + '" cy="-31" r="2.4" fill="#A8804A"/>' +
+          '</g>';
+      },
+      scorpion: function (p) {
+        const w = Math.sin(p.ph) * 3;
+        let legs = "";
+        for (let i = 0; i < 4; i++) {
+          const bx = -10 + i * 6, wob = (i % 2 ? w : -w);
+          legs += '<polyline points="' + bx + ',2 ' + (bx - 3 + wob) + ',10 ' + (bx - 6 + wob) + ',14" fill="none" stroke="#2A1C10" stroke-width="2"/>';
+        }
+        return '<g' + flip(p) + '>' + legs +
+          '<ellipse cx="0" cy="0" rx="15" ry="7" fill="#4A3220"/>' +
+          '<ellipse cx="-14" cy="-1" rx="6" ry="5" fill="#4A3220"/>' +
+          '<path d="M-18,-2 Q-30,-6 -28,-20 Q-25,-32 -12,-30 Q-4,-28 -6,-22" stroke="#4A3220" stroke-width="5.5" fill="none" stroke-linecap="round"/>' +
+          '<path d="M-6,-22 L-2,-18 L-8,-17 Z" fill="#C0392B"/>' +
+          '<path d="M13,-2 Q22,-8 26,-4" stroke="#4A3220" stroke-width="3.5" fill="none"/>' +
+          '<circle cx="28" cy="-4" r="4.5" fill="#4A3220"/><path d="M30,-7 L34,-4 L30,-1" fill="#7A5A3A"/>' +
+          '<circle cx="12" cy="-3" r="1.4" fill="#E8C070"/>' +
+          '</g>';
+      },
+      eagle: function (p) {
+        const f = Math.sin(p.ph);                         // 날갯짓: 1이면 위로, -1이면 아래로
+        const tipY = -4 - 30 * f, midY = -3 - 18 * f;
+        return '<g' + flip(p) + '>' +
+          '<polygon points="-24,-2 -36,-8 -36,6" fill="#5A3E24"/>' +
+          '<ellipse cx="0" cy="0" rx="22" ry="8" fill="#6B4A2B"/>' +
+          '<path d="M-10,-2 Q-6,' + midY + ' -26,' + tipY + ' Q2,' + (midY - 2) + ' 14,-2 Z" fill="#7A5634" stroke="#4A321C" stroke-width="1"/>' +
+          '<circle cx="22" cy="-3" r="7" fill="#F4F1E8"/>' +
+          '<path d="M28,-4 L36,-1 L28,1 Z" fill="#F2B32A"/>' +
+          '<circle cx="24" cy="-5" r="1.5" fill="#111"/>' +
+          '</g>';
+      }
+    };
+
+    // 맞혔을 때 "펑!" 소리
+    function playPop() {
+      if (!getAudio()) return;
+      const now = audio.currentTime;
+      const n = noiseSource(now, 0.2);
+      const f = audio.createBiquadFilter();
+      f.type = "bandpass";
+      f.Q.value = 1.3;
+      f.frequency.setValueAtTime(2000, now);
+      f.frequency.exponentialRampToValueAtTime(450, now + 0.16);
+      const g = audio.createGain();
+      envelope(g, now, 1.0, 0.002, 0.14);
+      n.connect(f).connect(g);
+      sendOut(g, 0.3);
+      const o = audio.createOscillator();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(380, now);
+      o.frequency.exponentialRampToValueAtTime(1250, now + 0.12);
+      const og = audio.createGain();
+      envelope(og, now, 0.35, 0.004, 0.16);
+      o.connect(og);
+      sendOut(og, 0.4);
+      o.start(now);
+      o.stop(now + 0.25);
+      [1568, 2093, 2637].forEach(function (fr, i) {       // 반짝이는 소리
+        const s = audio.createOscillator();
+        s.type = "sine";
+        s.frequency.value = fr;
+        const sg = audio.createGain();
+        envelope(sg, now + 0.06 + i * 0.05, 0.12, 0.003, 0.25);
+        s.connect(sg);
+        sendOut(sg, 0.6);
+        s.start(now + 0.06 + i * 0.05);
+        s.stop(now + 0.5 + i * 0.05);
+      });
     }
 
     // ===== 8. 화살의 비행 경로 (3차원) =====
@@ -2075,8 +2634,11 @@
     //   화면이 작으면 과녁 구역 전체를 줄여서 정보판, 과녁, 버튼, 설정이 한 화면에 들어오게 함
     function fitScreen() {
       rangeBox.style.zoom = 1;
-      const d = targetRadius * 2 + 16;                 // 과녁 + 짚 테두리
-      const moveRoom = 2 * L.moveX;                    // 2장: 과녁이 좌우로 움직일 자리
+      // 2장: 과녁이 위아래로 움직일 자리를 과녁 위아래에 비워 둠 (점수판·버튼과 겹치지 않게)
+      rangeBox.style.marginTop = L.moveY + "px";
+      rangeBox.style.marginBottom = L.moveY + "px";
+      const d = L.hunt ? FIELD_H : targetRadius * 2 + 16;      // 과녁 + 짚 테두리 (3장은 사냥터 높이)
+      const moveRoom = L.hunt ? FIELD_W - FIELD_H : 2 * L.moveX;   // 2장: 과녁이 좌우로 움직일 자리 (3장: 사냥터가 가로로 긴 만큼)
       let z;
       if (wideQuery.matches) {
         // 가로 화면(PC): 오른쪽 정보판을 뺀 왼쪽 공간에 과녁을 크게
@@ -2216,15 +2778,22 @@
       const now = levels[n - 1], before = n > 1 ? levels[n - 2] : null;
       if (!before) return { isNew: true, text: t("tip1") };
       if (now.boss && now.chapter > 1) return { isNew: true, text: t("tipBoss") };
-      if (now.moveX > 0 && before.moveX === 0) return { isNew: true, text: t("tipMove") };
-      if (now.moveY > 0 && before.moveY === 0) return { isNew: true, text: t("tipMoveY") };
-      if (now.fog > 0 && now.tone === "night" && !(before.fog > 0 && before.tone === "night")) return { isNew: true, text: t("tipDark") };
-      if (now.fog > 0 && before.fog === 0) return { isNew: true, text: t("tipFog") };
-      if (now.wind > 0 && before.wind === 0) return { isNew: true, text: t("tipWind") };
-      if (now.gust > 0 && before.gust === 0) return { isNew: true, text: t("tipGust") };
-      if (now.windChange && !before.windChange) return { isNew: true, text: t("tipWindChange") };
-      if (now.heart > 0 && before.heart === 0) return { isNew: true, text: t("tipHeart") };
-      if (now.range > now.radius && before.range <= before.radius) return { isNew: true, text: t("tipOut") };
+      if (now.hunt && now.tipKey) return { isNew: true, text: t(now.tipKey) };
+      const news = [];          // 이번 레벨에서 처음 나오는 것들을 모두 모음
+      if (now.moveX > 0 && before.moveX === 0) news.push(t("tipMove"));
+      if (now.moveY > 0 && before.moveY === 0) news.push(t("tipMoveY"));
+      if (now.moveX > 0 && now.movePattern !== before.movePattern && now.movePattern === "dwell" && !levels.slice(0, n - 1).some(function (l) { return l.movePattern === "dwell" && l.moveX > 0; })) news.push(t("tipDwell"));
+      if (now.moveX > 0 && now.movePattern === "stopgo" && !levels.slice(0, n - 1).some(function (l) { return l.movePattern === "stopgo" && l.moveX > 0; })) news.push(t("tipStopgo"));
+      if (now.moveJitter > 0 && !(before.moveJitter > 0)) news.push(t("tipJitter"));
+      const earlier = levels.slice(0, n - 1);   // 지금까지 거쳐 온 레벨들
+      if (now.fog > 0 && now.tone === "night" && !earlier.some(function (l) { return l.fog > 0 && l.tone === "night"; })) news.push(t("tipDark"));
+      else if (now.fog > 0 && now.tone !== "night" && !earlier.some(function (l) { return l.fog > 0 && l.tone !== "night"; })) news.push(t("tipFog"));
+      if (now.wind > 0 && before.wind === 0) news.push(t("tipWind"));
+      if (now.gust > 0 && before.gust === 0) news.push(t("tipGust"));
+      if (now.windChange && !before.windChange) news.push(t("tipWindChange"));
+      if (now.heart > 0 && before.heart === 0) news.push(t("tipHeart"));
+      if (now.range > now.radius && before.range <= before.radius) news.push(t("tipOut"));
+      if (news.length) return { isNew: true, text: news.join(" ") };
       return { isNew: false, text: t("tipHarder") + (now.wind > before.wind ? t("tipHarderWind") : "") +
                (now.pass < before.pass ? t("tipLower", now.pass) : "") };
     }
@@ -2241,9 +2810,13 @@
 
     // 시작 카드: 레벨 이름, 방해 요소, 별 기준, 최고 기록, 시작 버튼
     function showStartCard() {
+      if (L.hunt) { showHuntStartCard(); return; }
       const sway = sizeWord(L.range, [30, 60, 100, L.radius], t("sway"));
       const wind = L.wind === 0 ? t("no") : sizeWord(L.wind, [10, 20, 32], t("windWords")) + (L.windChange ? t("windChanges") : "");
-      const move = !L.moveX ? t("no") : (L.moveY ? t("moveBoth") : t("moveSide"));
+      const move = !L.moveX ? t("no") :
+        t(L.movePattern === "dwell" ? "patDwell" : L.movePattern === "stopgo" ? "patStopgo" : "patSlide") +
+        (L.moveY ? t("patUpDown") : "") +
+        t(!L.moveJitter ? "patRegular" : L.moveJitter < 0.5 ? "patLittle" : "patMuch");
       const tip = newThingTip(level);
       showCard(
         '<div class="card-sub">' + t("levelOf", level, levels.length) + '</div>' +
@@ -2260,6 +2833,34 @@
           (L.fog > 0 ? '<tr><td>' + t("rowFog") + '</td><td>' + (L.tone === "night" ? t("fogDark") : t("fogLight")) + '</td></tr>' : '') +
           '<tr><td>' + t("rowTime") + '</td><td>' + t("seconds", getTimeLimit()) + '</td></tr>' +
           (isTouch ? '<tr><td>' + t("rowShake") + '</td><td>' + (shakeOn ? t("shakeRowOn") : t("off")) + '</td></tr>' : '') +
+          '<tr><td>' + t("rowStars") + '</td><td>' + starNeedText(L) + '</td></tr>' +
+          '<tr><td>' + t("rowBest") + '</td><td>' + bestText(level) + '</td></tr>' +
+        '</table>' +
+        '<button class="btn primary" data-action="start">' + t("start") + '</button>',
+        "start"
+      );
+    }
+
+    // 3장 사냥 시작 카드: 사냥감과 점수, 조작 방법
+    function showHuntStartCard() {
+      const tip = newThingTip(level);
+      const seen = {};
+      const targets = L.spawns.filter(function (sp) { if (seen[sp.kind]) return false; seen[sp.kind] = true; return true; })
+        .map(function (sp) { return t("ptsEach", t("kind_" + sp.kind), KINDS[sp.kind].points); }).join(" · ");
+      const wind = L.wind === 0 ? t("no") : sizeWord(L.wind, [10, 20, 32], t("windWords")) + (L.windChange ? t("windChanges") : "");
+      const irregular = t(!L.jitter ? "patRegular" : L.jitter < 0.35 ? "patLittle" : "patMuch").replace(/[()]/g, "").trim();
+      showCard(
+        '<div class="card-sub">' + t("levelOf", level, levels.length) + '</div>' +
+        '<h2>' + levelTitle(level) + (L.boss ? '<span class="boss">' + t("boss") + '</span>' : '') + '</h2>' +
+        (tip.isNew
+          ? '<div class="new-thing"><span class="badge">' + t("newBadge") + '</span><p>' + tip.text + '</p></div>'
+          : '<p class="tip">' + tip.text + '</p>') +
+        '<table class="facts">' +
+          '<tr><td>' + t("rowTargets") + '</td><td>' + targets + '</td></tr>' +
+          '<tr><td>' + t("rowHuntMove") + '</td><td>' + irregular + '</td></tr>' +
+          '<tr><td>' + t("rowWind") + '</td><td>' + wind + '</td></tr>' +
+          '<tr><td>' + t("rowControl") + '</td><td>' + (isTouch ? t("ctrlTouch") : t("ctrlPC")) + '</td></tr>' +
+          '<tr><td>' + t("rowTime") + '</td><td>' + t("seconds", getTimeLimit()) + '</td></tr>' +
           '<tr><td>' + t("rowStars") + '</td><td>' + starNeedText(L) + '</td></tr>' +
           '<tr><td>' + t("rowBest") + '</td><td>' + bestText(level) + '</td></tr>' +
         '</table>' +
@@ -2293,11 +2894,14 @@
       save.last = n;
       writeSave();
       targetRadius = L.radius;
-      target.style.width = (targetRadius * 2) + "px";
-      target.style.height = (targetRadius * 2) + "px";
+      document.body.classList.toggle("hunt", !!L.hunt);
+      // 3장 사냥은 둥근 과녁 대신 넓은 사냥터
+      target.style.width = (L.hunt ? FIELD_W : targetRadius * 2) + "px";
+      target.style.height = (L.hunt ? FIELD_H : targetRadius * 2) + "px";
       offX = 0; offY = 0;                          // 과녁을 제자리로
       mover.style.transform = "";
       fogBox.style.opacity = 0;
+      fogBox.style.display = L.fog > 0 ? "" : "none";   // 안개 없는 레벨에서는 아예 치워 둠
       refreshLevelSelect();
       drawStand();
       resetGame();
@@ -2354,11 +2958,11 @@
       totalScoreBox.textContent = totalScore;
       shotCount = shotCount + 1;
 
-      // 연속 10점 세기
-      if (hit.points === 10) {
+      // 연속 10점 세기 (3장 사냥에서는 연속 명중 세기)
+      if (L.hunt ? hit.points > 0 : hit.points === 10) {
         streak = streak + 1;
         if (streak > bestStreak) bestStreak = streak;
-        if (streak >= 2) showStreak(t("streak", streak));
+        if (L.hunt ? streak >= 3 : streak >= 2) showStreak(t(L.hunt ? "streakHit" : "streak", streak));
       } else {
         streak = 0;
       }
@@ -2423,6 +3027,7 @@
 
       lastResult = {
         level: level, score: totalScore, xs: xs, tens: countTens(), streak: bestStreak,
+        hits: shots.filter(function (sh) { return sh.points > 0; }).length,
         stars: stars, passed: passed, isRecord: isRecord, shots: shots.slice()
       };
       fireButton.textContent = fireLabel();
@@ -2461,9 +3066,12 @@
         '<p class="headline">' + headline + '</p>' +
         '<div class="shot-row">' + shotHtml + '</div>' +
         '<table class="facts">' +
-          '<tr><td>' + t("rowX") + '</td><td>' + t("countUnit", r.xs) + '</td></tr>' +
-          '<tr><td>' + t("rowTens") + '</td><td>' + t("countUnit", r.tens) + '</td></tr>' +
-          '<tr><td>' + t("rowStreak") + '</td><td>' + t("shotUnit", r.streak) + '</td></tr>' +
+          (levels[r.level - 1].hunt
+            ? '<tr><td>' + t("rowHits") + '</td><td>' + t("animalUnit", r.hits) + '</td></tr>' +
+              '<tr><td>' + t("rowStreakHit") + '</td><td>' + t("shotUnit", r.streak) + '</td></tr>'
+            : '<tr><td>' + t("rowX") + '</td><td>' + t("countUnit", r.xs) + '</td></tr>' +
+              '<tr><td>' + t("rowTens") + '</td><td>' + t("countUnit", r.tens) + '</td></tr>' +
+              '<tr><td>' + t("rowStreak") + '</td><td>' + t("shotUnit", r.streak) + '</td></tr>') +
           '<tr><td>' + t("rowStars") + '</td><td>' + starNeedText(levels[r.level - 1]) + '</td></tr>' +
           '<tr><td>' + t("rowLevelBest") + '</td><td>' + bestText(r.level) + '</td></tr>' +
         '</table>' +
@@ -2554,6 +3162,8 @@
       scoreBoxes.forEach(function (box) { box.textContent = "-"; box.className = "score-box"; });
       stuckLayer.innerHTML = "";
       liveLayer.innerHTML = "";
+      creatureSvg.innerHTML = "";
+      if (L.hunt) huntReset();
       countdownBox.className = "";
       state = "ready";
       fireButton.textContent = fireLabel();
@@ -2561,6 +3171,7 @@
       timerBox.classList.remove("paused");
       timerBox.textContent = formatTime(getTimeLimit());
       chooseWind();
+      newMoveSeed();                    // 과녁 움직임의 불규칙 부분은 판마다 새로
       pauseButton.classList.add("hidden");
       levelSelect.disabled = false;
       showStartCard();
@@ -2582,6 +3193,16 @@
       const angle = time * L.turn;
       x = Math.cos(angle) * swing + Math.sin(time * 0.011) * L.tremor + Math.sin(time * 0.029) * L.tremor * 0.4;
       y = Math.sin(angle) * swing + Math.sin(time * 0.013 + 1) * L.tremor + Math.sin(time * 0.031) * L.tremor * 0.4;
+
+      //   3장 사냥: 조준경 중심이 마우스·손가락을 부드럽게 따라가고, 그 주변에서 조금 흔들림
+      if (L.hunt) {
+        ctrlX += (ptrX - ctrlX) * 0.45;
+        ctrlY += (ptrY - ctrlY) * 0.45;
+        x += ctrlX;
+        y += ctrlY;
+        huntUpdate(time);
+        creatureSvg.innerHTML = drawCreatures(time);
+      }
 
       //   돌풍: 가끔 한쪽으로 확 밀렸다가 돌아옴 (0.7초 동안)
       if (L.gust > 0) {
@@ -2665,7 +3286,33 @@
         const spin = (time - flightStart) * spinSpeed * Math.PI / 180;
         liveLayer.innerHTML = drawArrow(flightPoint(q), flightDirection(q), spin, 0, 0, false, offX, offY);
 
-        if (p >= 1) {                    // 도착: 박힘!
+        if (p >= 1 && L.hunt) {          // 3장 도착: 동물을 맞혔나?
+          const prey = findHitCreature(creatures, hitX, hitY, time);
+          relX = hitX; relY = hitY; impOffX = 0; impOffY = 0;
+          if (prey) {
+            const pp = creaturePos(prey, time);
+            prey.alive = false;
+            addBurst(pp.x, pp.y + KINDS[prey.kind].oy, time);
+            pendingHit = { points: KINDS[prey.kind].points, label: String(KINDS[prey.kind].points) };
+            playPop();
+            liveLayer.innerHTML = "";
+            missFadeAt = -1;
+            buzz(pendingHit.points >= 10 ? [30, 40, 30] : 30);
+          } else {
+            pendingHit = { points: 0, label: "M" };
+            missFadeAt = time;           // 빗나간 화살은 잠깐 보였다가 사라짐
+            buzz([10, 30, 10]);
+          }
+          recordShot(pendingHit);
+          showPopup(pendingHit, hitX, hitY);
+          lastScoreBox.classList.remove("pop");
+          void lastScoreBox.offsetWidth;
+          lastScoreBox.classList.add("pop");
+          arrowFlying = false;
+          landTime = time;
+          state = "landed";
+        }
+        else if (p >= 1) {               // 도착: 박힘!
           finalSpin = spin;
           impOffX = offX;                // 박힌 순간 과녁의 자리
           impOffY = offY;
@@ -2695,6 +3342,11 @@
       // (5) 박힌 뒤: 화살 뒤끝이 부르르 떨다가 멈추고, 잠깐 쉰 다음 다음 화살
       else if (state === "landed") {
         const t2 = time - landTime;
+        if (L.hunt && missFadeAt >= 0) {     // 3장: 빗나간 화살이 흐려지며 사라짐
+          const fade = Math.max(0, 1 - (time - missFadeAt) / 380);
+          liveLayer.innerHTML = fade > 0 ? '<g opacity="' + fade.toFixed(2) + '">' + drawArrow(flightPoint(1), flightDirection(1), 0, 0, 0, true, 0, 0) + '</g>' : "";
+          if (fade <= 0) missFadeAt = -1;
+        }
         if (arrowFlying) {
           const amount = Math.sin(t2 * 0.075) * 9 * Math.exp(-t2 / 160);
           liveLayer.innerHTML =
@@ -2819,6 +3471,49 @@
     document.addEventListener("keyup", function (e) {
       if (e.key === " " || e.key === "Enter") e.preventDefault();
     });
+
+    // 조준경 중심을 가리킨 자리로 바로 옮기고, 흔들림만 더해서 지금 조준경 위치를 다시 계산
+    function snapAim() {
+      x += ptrX - ctrlX;
+      y += ptrY - ctrlY;
+      ctrlX = ptrX; ctrlY = ptrY;
+    }
+
+    // 3장 사냥: PC는 마우스로 겨누고 스페이스바나 클릭으로 발사
+    document.addEventListener("mousemove", function (e) {
+      if (!L.hunt) return;
+      const p = fieldPoint(e.clientX, e.clientY);
+      ptrX = p.x; ptrY = p.y;
+    });
+    rangeBox.addEventListener("click", function (e) {
+      if (!L.hunt || isTouch) return;
+      const p = fieldPoint(e.clientX, e.clientY);
+      ptrX = p.x; ptrY = p.y;
+      if (state === "aiming") { snapAim(); fire(); }    // 클릭한 바로 그 자리로 쏨
+    });
+    // 3장 사냥: 폰은 톡 치거나 끌어서 겨누고, 같은 자리를 톡톡 두 번 치면 발사
+    let lastTapAt = 0, lastTapX = 0, lastTapY = 0;
+    rangeBox.addEventListener("touchstart", function (e) {
+      if (!L.hunt || overlay.classList.contains("show")) return;
+      e.preventDefault();                       // 화면 확대·스크롤 막기
+      const tch = e.changedTouches[0];
+      const p = fieldPoint(tch.clientX, tch.clientY);
+      ptrX = p.x; ptrY = p.y;
+      const now = performance.now();
+      if (now - lastTapAt < 380 && Math.hypot(p.x - lastTapX, p.y - lastTapY) < 90) {
+        lastTapAt = 0;
+        if (state === "aiming") { snapAim(); fire(); }   // 두 번째 톡 = 그 자리로 발사
+      } else {
+        lastTapAt = now; lastTapX = p.x; lastTapY = p.y;
+      }
+    }, { passive: false });
+    rangeBox.addEventListener("touchmove", function (e) {
+      if (!L.hunt || overlay.classList.contains("show")) return;
+      e.preventDefault();
+      const tch = e.changedTouches[0];
+      const p = fieldPoint(tch.clientX, tch.clientY);
+      ptrX = p.x; ptrY = p.y;
+    }, { passive: false });
 
     levelSelect.addEventListener("change", function () {
       setLevel(Number(levelSelect.value));

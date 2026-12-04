@@ -499,7 +499,7 @@
       #level-select { font-size: 14px; max-width: 128px; }
       #sound-button, #shake-button { font-size: 12px; padding: 4px 8px; white-space: nowrap; }
     }
-    @media (max-height: 700px) {
+    @media (max-height: 880px) {
       .card { padding: 12px 14px; }
       .card h2 { font-size: 22px; margin: 2px 0 6px; }
       .card .facts { font-size: 12px; margin-bottom: 10px; }
@@ -635,6 +635,142 @@
       color: #FF8A80;
       border-color: #FF8A80;
     }
+    #lang-button {
+      font-size: 14px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: rgba(0, 0, 0, 0.3);
+      color: white;
+    }
+    #level-select:disabled {
+      opacity: 0.55;
+    }
+
+    /* 2장: 과녁과 받침대를 함께 움직이는 틀 */
+    #mover {
+      position: relative;
+    }
+
+    /* 2장: 과녁을 가리는 안개(밝은 색) 또는 어둠(짙은 색) */
+    #fog {
+      position: absolute;
+      left: -40px;
+      top: -40px;
+      right: -40px;
+      bottom: -40px;
+      border-radius: 50%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+    }
+    body.tone-night #target {
+      filter: brightness(0.82);
+    }
+
+    /* 별 기준 표시 */
+    .star-need {
+      color: #FFD93B;
+      letter-spacing: 1px;
+    }
+    .boss {
+      display: inline-block;
+      background: #C62828;
+      border-radius: 8px;
+      padding: 1px 8px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* 첫 화면(타이틀) */
+    .title-mark {
+      width: 86px;
+      height: 86px;
+      margin: 4px auto 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle closest-side,
+        #FFD93B 0 20%, #E8312E 20% 40%, #2A8FDB 40% 60%, #222222 60% 80%, #F5F5F5 80% 100%);
+      box-shadow: 0 0 0 4px #E6D7B4, 0 6px 14px rgba(0, 0, 0, 0.5);
+    }
+    .game-title {
+      font-size: 38px;
+      font-weight: 900;
+      color: #FFD93B;
+      letter-spacing: 1px;
+      line-height: 1.1;
+    }
+    .game-sub {
+      font-size: 14px;
+      color: #CFE3D6;
+      margin: 4px 0 14px;
+    }
+    .title-stars {
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+    .lang-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .lang-row .btn {
+      height: 40px;
+      font-size: 15px;
+    }
+    .lang-row .btn.chosen {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: #FFD93B;
+      color: #FFD93B;
+    }
+    .btn + .btn.wide {
+      margin-top: 8px;
+    }
+    .btn.wide {
+      width: 100%;
+    }
+
+    /* PC 키 안내 (가로 화면에서만 보임) */
+    #key-hint {
+      display: none;
+      z-index: 1;
+      font-size: 13px;
+      color: #E8F0EA;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    /* 폰 세로 화면: 설정 칸을 화면 맨 아래로 내려서 안내 카드가 쓸 자리를 넓힘 (엄지로 누르기도 편함) */
+    @media (max-aspect-ratio: 5/4), (max-width: 699px) {
+      #settings { margin-top: auto !important; }
+      #controls { margin-bottom: 10px; }
+    }
+
+    /* PC·태블릿 가로 화면: 왼쪽에 과녁, 오른쪽에 정보판·버튼·설정 */
+    @media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+      body {
+        display: grid;
+        grid-template-columns: 1fr minmax(300px, 380px);
+        grid-template-rows: auto auto auto 1fr;
+        column-gap: 28px;
+        justify-items: center;
+        align-items: start;
+        padding: 16px 28px;
+      }
+      #range {
+        grid-column: 1;
+        grid-row: 1 / span 4;
+        align-self: center;
+        margin-top: 0;
+      }
+      #hud { grid-column: 2; grid-row: 1; }
+      #controls { grid-column: 2; grid-row: 2; width: 100%; margin-top: 14px; }
+      #settings { grid-column: 2; grid-row: 3; }
+      #key-hint { grid-column: 2; grid-row: 4; display: block; }
+      body.touch #key-hint { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -669,7 +805,7 @@
       <span class="score-box">-</span>
     </div>
 
-    <div id="total">합계 <span id="total-score">0</span>점</div>
+    <div id="total"><span id="total-label">합계</span> <span id="total-score">0</span><span id="total-unit">점</span></div>
     <div id="message"></div>
 
     <div id="score-row">
@@ -680,6 +816,7 @@
 
   <!-- 2. 과녁 구역: 나무 받침대 + 과녁 + 화살 + 조준경 -->
   <div id="range" class="front">
+   <div id="mover">                <!-- 2장: 과녁과 받침대를 함께 움직이는 틀 -->
     <svg id="stand"></svg>
     <div id="target">
       <svg id="arrow-svg">
@@ -696,8 +833,10 @@
         <g id="stuck-arrows"></g>   <!-- 과녁에 박혀 있는 화살들 -->
         <g id="live-arrow"></g>     <!-- 지금 날아가거나 떨고 있는 화살 -->
       </svg>
+      <div id="fog"></div>          <!-- 2장: 안개 또는 어둠 -->
       <div id="sight"></div>
     </div>
+   </div>
     <div id="countdown"></div>   <!-- 3, 2, 1, 쏴! -->
     <div id="streak"></div>      <!-- 연속 10점 알림 -->
   </div>
@@ -708,25 +847,18 @@
     <button id="fire-button">시작</button>
   </div>
 
-  <!-- 4. 설정: 레벨 고르기 (제한시간은 레벨마다 정해져 있음) -->
+  <!-- 4. 설정: 레벨 고르기, 소리, 손떨림, 언어 (레벨 목록은 JavaScript가 채움) -->
   <div id="settings" class="panel front">
-    <label>레벨
-      <select id="level-select">
-        <option value="1">1 초원</option>
-        <option value="2">2 해변</option>
-        <option value="3">3 계곡</option>
-        <option value="4">4 사막 오아시스</option>
-        <option value="5">5 피라미드</option>
-        <option value="6">6 비 오는 옛 거리</option>
-        <option value="7">7 폭풍우 등대</option>
-        <option value="8">8 토네이도</option>
-        <option value="9">9 히말라야 정상</option>
-        <option value="10">10 화산 분화구</option>
-      </select>
+    <label><span id="level-label">레벨</span>
+      <select id="level-select"></select>
     </label>
     <button id="sound-button">소리 켬</button>
     <button id="shake-button">손떨림 끔</button>
+    <button id="lang-button">EN</button>
   </div>
+
+  <!-- PC 키 안내 (가로 화면에서만 보임) -->
+  <div id="key-hint"></div>
 
   <!-- 5. 화면 가운데 안내 카드 (시작, 일시정지, 결과) -->
   <div id="overlay"></div>
@@ -759,6 +891,124 @@
     const hudBox = document.getElementById("hud");
     const controlsBox = document.getElementById("controls");
     const settingsBox = document.getElementById("settings");
+    const mover = document.getElementById("mover");
+    const fogBox = document.getElementById("fog");
+    const langButton = document.getElementById("lang-button");
+    const keyHint = document.getElementById("key-hint");
+
+    // ===== 1-1. 게임 이름 (여기 한 곳만 바꾸면 화면 전체에 반영됩니다) =====
+    const GAME_TITLE = { ko: "퍼펙트 텐", en: "Perfect Ten" };
+    const GAME_SUB = { ko: "흔들리는 조준경, 단 한 순간의 10점", en: "One steady moment. One perfect ten." };
+
+    // ===== 1-2. 언어: 화면에 나오는 모든 글자를 한국어·영어 두 벌로 =====
+    //   {0}, {1} 자리에는 숫자나 이름이 들어갑니다.
+    let lang = "ko";
+    const STR = {
+      ko: {
+        start: "시작", shoot: "발사", results: "결과 보기", pause: "일시정지",
+        soundOn: "소리 켬", soundOff: "소리 끔", shakeOn: "손떨림 켬", shakeOff: "손떨림 끔",
+        langBtn: "EN", level: "레벨", total: "합계", pts: "점", locked: " (잠김)",
+        chapter1: "1장 · 자연의 사대", chapter2: "2장 · 황혼과 밤",
+        noWind: "바람 없음", wind: "바람 {0} m/s",
+        miss: "빗나감", timeUp: "시간 초과", streak: "{0}연속 10점!", go: "쏴!",
+        message: "통과 기준 {0}점 · 최고 기록 {1}",
+        best: "{0}점 (X {1}개)", bestNone: "아직 없음",
+        noSensor: "이 기기에서는 기울기 센서를 쓸 수 없습니다",
+        keyHint: "스페이스바: 발사 · P: 일시정지",
+        levelOf: "레벨 {0} / {1}", newBadge: "새로 등장", boss: "보스",
+        rowSway: "흔들림", rowWind: "바람", rowGust: "돌풍", rowHeart: "심장 박동",
+        rowMove: "움직이는 과녁", rowFog: "시야", rowTime: "한 발 제한시간", rowShake: "실제 손떨림",
+        rowStars: "별 기준", rowBest: "최고 기록",
+        yes: "있음", no: "없음", seconds: "{0}초", shakeRowOn: "켬 (폰을 꽉 쥐세요)", off: "끔",
+        sway: ["아주 작음", "작음", "보통", "큼", "과녁 밖까지"],
+        windWords: ["약함", "보통", "강함", "아주 강함"], windChanges: ", 화살마다 바뀜",
+        moveSide: "좌우로", moveBoth: "좌우·위아래로", fogLight: "안개", fogDark: "어둠",
+        tip1: "조준경이 10점 한가운데를 지나는 순간을 노려 발사하세요. 정중앙 작은 원에 맞으면 X입니다.",
+        tipWind: "바람이 처음 붑니다. 날아가는 화살이 바람 방향으로 밀리니, 바람 반대쪽을 겨냥하세요. 위쪽 화살표가 바람 방향입니다.",
+        tipGust: "돌풍이 처음 붑니다. 가끔 조준경이 확 밀렸다가 돌아옵니다. 밀리는 순간에는 쏘지 마세요.",
+        tipWindChange: "이제 바람 방향이 화살마다 바뀝니다. 쏘기 전에 바람 표시를 꼭 확인하세요.",
+        tipHeart: "심장 박동이 느껴집니다. 조준경이 일정한 박자로 위로 툭 튑니다. 박동 사이에 쏘세요.",
+        tipOut: "흔들림이 과녁보다 커서 조준경이 과녁 밖까지 나갑니다. 중심을 지나는 짧은 순간을 노리세요.",
+        tipMove: "2장 시작! 이제 과녁이 좌우로 움직입니다. 화살이 날아가는 1초 동안 과녁도 움직이니, 과녁이 갈 쪽을 미리 겨냥하세요.",
+        tipFog: "안개가 과녁을 가립니다. 안개가 옅어지는 순간을 기다리거나, 과녁이 움직이는 박자를 기억해 두세요.",
+        tipDark: "밤이 되어 과녁이 어둠에 잠겼다가 드러나기를 반복합니다. 밝아지는 순간을 노리세요.",
+        tipMoveY: "이제 과녁이 좌우뿐 아니라 위아래로도 움직입니다. 8자를 그리는 움직임을 읽으세요.",
+        tipBoss: "보스 레벨! 지금까지 나온 방해 요소가 모두 한꺼번에 나옵니다.",
+        tipHarder: "흔들림이 더 크고 빨라졌습니다.", tipHarderWind: " 바람도 더 셉니다.",
+        tipLower: " 대신 통과 기준이 {0}점으로 낮아졌습니다.",
+        passed: "통과! 레벨 {0} · {1} 열렸습니다",
+        allClear: "{0}까지 정복! 전설의 궁수입니다",
+        short: "{0}점까지 {1}점 모자랍니다",
+        newRecord: "새 최고 기록!", next: "다음 레벨", retry: "다시 하기",
+        rowX: "X (정중앙)", rowTens: "10점 (X 포함)", rowStreak: "최고 연속 10점", rowLevelBest: "이 레벨 최고 기록",
+        countUnit: "{0}개", shotUnit: "{0}발",
+        pauseTitle: "일시정지", pauseInfo: "레벨 {0} · {1} — {2}발 쏨, 합계 {3}점",
+        resume: "계속하기", restart: "처음부터", home: "첫 화면",
+        play: "레벨 {0} 시작", titleStars: "모은 별 ★ {0} / {1}",
+        starNeed: "★{0} · ★★{1} · ★★★{2}", testTag: " · [점검 모드]"
+      },
+      en: {
+        start: "Start", shoot: "Shoot", results: "Results", pause: "Pause",
+        soundOn: "Sound on", soundOff: "Sound off", shakeOn: "Shake on", shakeOff: "Shake off",
+        langBtn: "한국어", level: "Level", total: "Total", pts: "", locked: " (locked)",
+        chapter1: "Chapter 1 · Nature", chapter2: "Chapter 2 · Dusk & Night",
+        noWind: "No wind", wind: "Wind {0} m/s",
+        miss: "Miss", timeUp: "Time up", streak: "{0} tens in a row!", go: "Shoot!",
+        message: "Pass {0} · Best {1}",
+        best: "{0} (X ×{1})", bestNone: "None yet",
+        noSensor: "This device has no tilt sensor",
+        keyHint: "Space: shoot · P: pause",
+        levelOf: "Level {0} / {1}", newBadge: "NEW", boss: "BOSS",
+        rowSway: "Sway", rowWind: "Wind", rowGust: "Gusts", rowHeart: "Heartbeat",
+        rowMove: "Moving target", rowFog: "Visibility", rowTime: "Time per arrow", rowShake: "Real hand shake",
+        rowStars: "Stars", rowBest: "Best",
+        yes: "Yes", no: "No", seconds: "{0} s", shakeRowOn: "On (hold tight)", off: "Off",
+        sway: ["Tiny", "Small", "Medium", "Large", "Beyond target"],
+        windWords: ["Light", "Moderate", "Strong", "Very strong"], windChanges: ", changes each arrow",
+        moveSide: "Side to side", moveBoth: "Side & up-down", fogLight: "Fog", fogDark: "Darkness",
+        tip1: "Shoot the moment the sight crosses the center of the 10 ring. Hit the tiny inner circle for an X.",
+        tipWind: "Wind appears! Arrows drift with the wind, so aim against it. The arrow at the top shows its direction.",
+        tipGust: "Gusts appear! Now and then the sight is shoved aside and comes back. Don't shoot during a gust.",
+        tipWindChange: "The wind now changes with every arrow. Check it before each shot.",
+        tipHeart: "You can feel your heartbeat. The sight jumps up in a steady rhythm. Shoot between beats.",
+        tipOut: "The sway is now wider than the target. Catch the brief moment the sight passes the center.",
+        tipMove: "Chapter 2! The target now slides side to side. It keeps moving during the 1-second flight, so aim where it will be.",
+        tipFog: "Fog hides the target. Wait for it to thin out, or remember the target's rhythm.",
+        tipDark: "Night falls. The target sinks into darkness and comes back. Shoot when it brightens.",
+        tipMoveY: "The target now moves up and down as well. Read its figure-eight path.",
+        tipBoss: "Boss level! Every challenge you have met so far, all at once.",
+        tipHarder: "The sway is wider and faster.", tipHarderWind: " The wind is stronger too.",
+        tipLower: " But the pass mark drops to {0}.",
+        passed: "Passed! Level {0} · {1} unlocked",
+        allClear: "You conquered {0}! A legendary archer",
+        short: "{1} points short of {0}",
+        newRecord: "New best!", next: "Next level", retry: "Retry",
+        rowX: "X (dead center)", rowTens: "10s (incl. X)", rowStreak: "Best 10 streak", rowLevelBest: "Level best",
+        countUnit: "{0}", shotUnit: "{0}",
+        pauseTitle: "Paused", pauseInfo: "Level {0} · {1} — {2} arrows, total {3}",
+        resume: "Resume", restart: "Restart", home: "Title screen",
+        play: "Play level {0}", titleStars: "Stars ★ {0} / {1}",
+        starNeed: "★{0} · ★★{1} · ★★★{2}", testTag: " · [TEST MODE]"
+      }
+    };
+
+    // 문장 하나 꺼내기: t("wind", "3.2") → "바람 3.2 m/s"
+    function t(key) {
+      let s = STR[lang][key];
+      if (s === undefined) s = STR.ko[key];
+      for (let i = 1; i < arguments.length; i++) s = s.split("{" + (i - 1) + "}").join(arguments[i]);
+      return s;
+    }
+    // 레벨 이름을 지금 언어로
+    function levelTitle(n) {
+      return levels[n - 1].name[lang];
+    }
+
+    // 터치 화면(폰·태블릿)인가? 아니면 PC
+    const isTouch = window.matchMedia("(pointer: coarse)").matches || ("ontouchstart" in window);
+    if (isTouch) document.body.classList.add("touch");
+    // 지금 가로 배치(PC 화면)인가?
+    const wideQuery = window.matchMedia("(min-aspect-ratio: 5/4) and (min-width: 700px)");
 
     // ===== 2. 레벨별 난이도 계산표 =====
     //   range   : 조준경이 중심에서 흔들리는 폭 (px). 과녁 반지름보다 크면 과녁 밖까지 나감
@@ -770,18 +1020,64 @@
     //   gust    : 돌풍이 조준경을 확 미는 거리 (px). 0이면 돌풍 없음
     //   heart   : 심장 박동으로 조준경이 툭 튀는 거리 (px). 0이면 없음
     //   radius  : 과녁 반지름 (px). 작을수록 멀리 있는 과녁
+    //   photo   : 배경 사진 번호 (bg1.jpg ~ bg10.jpg)
+    //   tone    : 사진 분위기 ("" 그대로, "sunset" 노을, "fog" 안개, "night" 밤)
+    //   moveX, moveY : 과녁이 좌우·위아래로 움직이는 폭 (px). 0이면 가만히 있음
+    //   movePeriod   : 과녁이 한 번 왕복하는 시간 (1/1000초)
+    //   fog     : 안개·어둠이 과녁을 가리는 진하기 (0 ~ 1)
+    //   boss    : 장의 마지막 보스 레벨
     const levels = [
-      { name: "초원",           range: 52,  period: 2800, turn: 0.00040, tremor: 5,  wind: 0,  windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 97 },
-      { name: "해변",           range: 66,  period: 2550, turn: 0.00048, tremor: 6,  wind: 0,  windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 96 },
-      { name: "계곡",           range: 78,  period: 2380, turn: 0.00056, tremor: 7,  wind: 14, windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 95 },
-      { name: "사막 오아시스",  range: 85,  period: 2250, turn: 0.00064, tremor: 7,  wind: 20, windChange: false, gust: 0,  heart: 0, radius: 150, time: 6, pass: 93 },
-      { name: "피라미드",       range: 98,  period: 2100, turn: 0.00072, tremor: 8,  wind: 24, windChange: false, gust: 18, heart: 0, radius: 150, time: 6, pass: 90 },
-      { name: "비 오는 옛 거리", range: 112, period: 1980, turn: 0.00082, tremor: 9,  wind: 28, windChange: false, gust: 22, heart: 0, radius: 150, time: 6, pass: 89 },
-      { name: "폭풍우 등대",    range: 126, period: 1880, turn: 0.00094, tremor: 10, wind: 32, windChange: true,  gust: 26, heart: 0, radius: 145, time: 5, pass: 86 },
-      { name: "토네이도",       range: 142, period: 1780, turn: 0.00108, tremor: 11, wind: 36, windChange: true,  gust: 30, heart: 4, radius: 140, time: 5, pass: 82 },
-      { name: "히말라야 정상",  range: 162, period: 1680, turn: 0.00124, tremor: 12, wind: 40, windChange: true,  gust: 34, heart: 5, radius: 135, time: 4, pass: 77 },
-      { name: "화산 분화구",    range: 185, period: 1580, turn: 0.00142, tremor: 14, wind: 46, windChange: true,  gust: 38, heart: 6, radius: 130, time: 4, pass: 70 }
+      // ----- 1장: 자연의 사대 -----
+      { name: { ko: "초원", en: "Meadow" },                range: 52,  period: 2800, turn: 0.00040, tremor: 5,  wind: 0,  windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 97 },
+      { name: { ko: "해변", en: "Beach" },                 range: 66,  period: 2550, turn: 0.00048, tremor: 6,  wind: 0,  windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 96 },
+      { name: { ko: "계곡", en: "Valley" },                range: 78,  period: 2380, turn: 0.00056, tremor: 7,  wind: 14, windChange: false, gust: 0,  heart: 0, radius: 150, time: 7, pass: 95 },
+      { name: { ko: "사막 오아시스", en: "Desert Oasis" }, range: 85,  period: 2250, turn: 0.00064, tremor: 7,  wind: 20, windChange: false, gust: 0,  heart: 0, radius: 150, time: 6, pass: 93 },
+      { name: { ko: "피라미드", en: "Pyramids" },          range: 98,  period: 2100, turn: 0.00072, tremor: 8,  wind: 24, windChange: false, gust: 18, heart: 0, radius: 150, time: 6, pass: 90 },
+      { name: { ko: "비 오는 옛 거리", en: "Rainy Old Street" }, range: 112, period: 1980, turn: 0.00082, tremor: 9,  wind: 28, windChange: false, gust: 22, heart: 0, radius: 150, time: 6, pass: 89 },
+      { name: { ko: "폭풍우 등대", en: "Storm Lighthouse" }, range: 126, period: 1880, turn: 0.00094, tremor: 10, wind: 32, windChange: true,  gust: 26, heart: 0, radius: 145, time: 5, pass: 86 },
+      { name: { ko: "토네이도", en: "Tornado" },           range: 142, period: 1780, turn: 0.00108, tremor: 11, wind: 36, windChange: true,  gust: 30, heart: 4, radius: 140, time: 5, pass: 82 },
+      { name: { ko: "히말라야 정상", en: "Himalayan Summit" }, range: 162, period: 1680, turn: 0.00124, tremor: 12, wind: 40, windChange: true,  gust: 34, heart: 5, radius: 135, time: 4, pass: 77 },
+      { name: { ko: "화산 분화구", en: "Volcano Crater" }, range: 185, period: 1580, turn: 0.00142, tremor: 14, wind: 46, windChange: true,  gust: 38, heart: 6, radius: 130, time: 4, pass: 70, boss: true }
     ];
+    levels.forEach(function (lv, i) {        // 1장은 사진 번호 = 레벨 번호, 과녁은 가만히
+      lv.photo = i + 1; lv.tone = ""; lv.moveX = 0; lv.moveY = 0; lv.movePeriod = 5000; lv.fog = 0; lv.chapter = 1;
+    });
+
+    // ----- 2장: 황혼과 밤 (레벨 11 ~ 20) -----
+    //   1장 사진을 노을·안개·밤 분위기로 다시 쓰고, 과녁이 움직이기 시작합니다.
+    //   흔들림·바람 같은 기본 난이도는 아래 계산식으로 레벨마다 조금씩 올라갑니다.
+    const chapter2Plan = [
+      { name: { ko: "노을 진 초원", en: "Sunset Meadow" },          photo: 1,  tone: "sunset", moveX: 50,  moveY: 0,  fog: 0,    pass: 94 },
+      { name: { ko: "노을 해변", en: "Sunset Beach" },              photo: 2,  tone: "sunset", moveX: 60,  moveY: 0,  fog: 0,    pass: 90 },
+      { name: { ko: "안개 계곡", en: "Misty Valley" },              photo: 3,  tone: "fog",    moveX: 60,  moveY: 0,  fog: 0.4, pass: 82 },
+      { name: { ko: "달빛 오아시스", en: "Moonlit Oasis" },          photo: 4,  tone: "night",  moveX: 70,  moveY: 0,  fog: 0.4, pass: 78 },
+      { name: { ko: "밤의 피라미드", en: "Pyramids at Night" },      photo: 5,  tone: "night",  moveX: 70,  moveY: 20, fog: 0.4, pass: 70 },
+      { name: { ko: "안개 낀 옛 거리", en: "Foggy Old Street" },     photo: 6,  tone: "fog",    moveX: 75,  moveY: 25, fog: 0.5,  pass: 63 },
+      { name: { ko: "한밤의 등대", en: "Midnight Lighthouse" },      photo: 7,  tone: "night",  moveX: 80,  moveY: 28, fog: 0.45, pass: 60 },
+      { name: { ko: "어둠 속 토네이도", en: "Tornado in the Dark" }, photo: 8,  tone: "night",  moveX: 85,  moveY: 30, fog: 0.45, pass: 57 },
+      { name: { ko: "별빛 히말라야", en: "Starlit Himalaya" },       photo: 9,  tone: "night",  moveX: 90,  moveY: 35, fog: 0.45,  pass: 52 },
+      { name: { ko: "분화구의 밤", en: "Crater at Night" },          photo: 10, tone: "night",  moveX: 95,  moveY: 40, fog: 0.5,  pass: 48, boss: true }
+    ];
+    chapter2Plan.forEach(function (p, i) {
+      const f = i / (chapter2Plan.length - 1);   // 장 안에서의 진행도: 첫 레벨 0 → 마지막 레벨 1
+      levels.push({
+        name: p.name, photo: p.photo, tone: p.tone, chapter: 2, boss: !!p.boss,
+        range: Math.round(45 + f * 85),          // 흔들림: 1장보다 작게 시작 (과녁이 움직이니까)
+        period: Math.round(2800 - f * 900),
+        turn: 0.00042 + f * 0.0009,
+        tremor: Math.round(4 + f * 7),
+        wind: Math.round(10 + f * 28),
+        windChange: i >= 5,
+        gust: i >= 3 ? Math.round(14 + f * 16) : 0,
+        heart: i >= 7 ? Math.round(4 + f * 2) : 0,
+        radius: Math.round(150 - f * 20),
+        time: i < 4 ? 7 : i < 8 ? 6 : 5,          // 과녁이 움직이니 1장보다 시간을 조금 넉넉히
+        pass: p.pass,
+        moveX: p.moveX, moveY: p.moveY,
+        movePeriod: Math.round(5600 - f * 1400),
+        fog: p.fog
+      });
+    });
     //   time : 한 발당 제한시간 (초). 높은 레벨일수록 짧아서 더 긴장됨
     //   pass : 다음 레벨로 가는 통과 점수. 난이도가 오르는 만큼 조금씩 낮아짐
     //          (모의 실험에서 숙련자가 한 판에 약 40%, 세 판 안에 약 80% 통과하도록 맞춤.
@@ -832,7 +1128,10 @@
     let landTime = 0;           // 화살이 박힌 시각
     let aimX = 0, aimY = 0;     // 쏜 순간의 조준경 위치
     let windX = 0, windY = 0;   // 이번 화살을 바람이 밀어낼 거리
-    let hitX = 0, hitY = 0;     // 화살이 실제로 박힌 자리 (조준 + 바람)
+    let hitX = 0, hitY = 0;     // 화살이 실제로 박힌 자리 (조준 + 바람, 화면 기준)
+    let relX = 0, relY = 0;     // 박힌 자리를 과녁 기준으로 (과녁이 움직이면 hitX와 다름)
+    let offX = 0, offY = 0;     // 지금 과녁이 제자리에서 움직여 간 거리 (2장)
+    let impOffX = 0, impOffY = 0;   // 화살이 박힌 순간 과녁이 있던 자리
     let pendingHit = null;      // 박히면 기록할 점수 { points, label }
     let shots = [];             // 이번 판에 쏜 화살들의 기록
     let streak = 0;             // 지금 몇 발 연속 10점인가
@@ -881,18 +1180,40 @@
     function chooseWind() {
       if (L.wind === 0) {
         windX = 0; windY = 0;
-        windText.textContent = "바람 없음";
+      } else {
+        const angle = Math.random() * Math.PI * 2;
+        const strength = L.wind * (0.55 + Math.random() * 0.45);
+        windX = Math.cos(angle) * strength;
+        windY = Math.sin(angle) * strength * 0.45;     // 바람은 주로 옆으로 붐
+      }
+      showWind();
+    }
+
+    // 바람 표시 (언어를 바꿀 때도 다시 씀)
+    function showWind() {
+      if (windX === 0 && windY === 0) {
+        windText.textContent = t("noWind");
         windArrow.style.opacity = 0.3;
         return;
       }
-      const angle = Math.random() * Math.PI * 2;
-      const strength = L.wind * (0.55 + Math.random() * 0.45);
-      windX = Math.cos(angle) * strength;
-      windY = Math.sin(angle) * strength * 0.45;     // 바람은 주로 옆으로 붐
       const ms = Math.sqrt(windX * windX + windY * windY) / 8;
-      windText.textContent = "바람 " + ms.toFixed(1) + " m/s";
+      windText.textContent = t("wind", ms.toFixed(1));
       windArrow.style.opacity = 1;
       windArrow.style.transform = "rotate(" + (Math.atan2(windY, windX) * 180 / Math.PI) + "deg)";
+    }
+
+    // 2장: 지금 시각에 과녁이 제자리에서 얼마나 움직여 있는가 (좌우는 왕복, 위아래는 8자)
+    function targetOffset(time) {
+      if (!L.moveX && !L.moveY) return { x: 0, y: 0 };
+      const ph = time * 2 * Math.PI / L.movePeriod;
+      return { x: Math.sin(ph) * L.moveX, y: Math.sin(ph * 2) * L.moveY };
+    }
+
+    // 2장: 안개·어둠의 진하기. 짙어졌다 옅어지기를 천천히 반복
+    function fogAmount(time) {
+      if (!L.fog) return 0;
+      const wave = 0.5 + 0.5 * Math.sin(time / 1300) * Math.sin(time / 2900 + 1);
+      return L.fog * (0.35 + 0.65 * wave);
     }
 
     // ===== 8. 화살의 비행 경로 (3차원) =====
@@ -920,8 +1241,10 @@
                       Math.round(rgb[2] * light) + ")";
     }
 
-    function drawArrow(tip, dir, spin, wobbleX, wobbleY, stuck) {
-      let svg = "";
+    //   shiftX, shiftY : 화살 그림 전체를 옮길 거리. 과녁이 움직이면, 과녁 위에 그린 화살이
+    //                    화면에서 제자리에 보이도록 과녁이 움직인 만큼 반대로 옮김 (2장)
+    function drawArrow(tip, dir, spin, wobbleX, wobbleY, stuck, shiftX, shiftY) {
+      let svg = '<g transform="translate(' + (-(shiftX || 0)) + ' ' + (-(shiftY || 0)) + ')">';
 
       // 화살대에 수직인 두 방향(u, v): 깃털이 뻗는 방향을 계산하는 데 씀
       let ux = dir.z, uy = 0, uz = -dir.x;
@@ -1018,14 +1341,14 @@
       svg += '<path d="M' + (N.x - gx) + ' ' + (N.y - gy) + ' L' + (N.x + gx) + ' ' + (N.y + gy) +
              '" stroke="#5a2600" stroke-width="' + (nr * 0.35) + '" stroke-linecap="round"/>';
 
-      return svg;
+      return svg + '</g>';
     }
 
     // 박힌 순간 퍼지는 먼지 고리
     function drawImpactRing(t) {
       const p = t / 260;
       if (p >= 1) return "";
-      return '<circle cx="' + hitX + '" cy="' + hitY + '" r="' + (3 + p * 14) +
+      return '<circle cx="' + relX + '" cy="' + relY + '" r="' + (3 + p * 14) +
              '" fill="none" stroke="rgba(255,250,235,' + (0.7 * (1 - p)) +
              ')" stroke-width="' + (2 * (1 - p) + 0.5) + '"/>';
     }
@@ -1202,8 +1525,9 @@
       const W = document.documentElement.clientWidth;
       const H = Math.max(document.body.scrollHeight, window.innerHeight);
       const rect = target.getBoundingClientRect();
-      const h = rect.top + window.scrollY + rect.height / 2;   // 지평선 = 과녁 중심 높이
-      const info = scenesInfo[level - 1];
+      // 지평선 = 과녁 중심 높이 (과녁이 움직이는 중이면 그만큼 빼서 제자리 높이로)
+      const h = rect.top + window.scrollY + rect.height / 2 - offY * (rect.height / (targetRadius * 2));
+      const info = scenesInfo[L.photo - 1];
 
       // 화면을 꽉 채우면서, 지평선을 h에 맞춰도 위아래에 빈틈이 생기지 않는 가장 작은 배율
       const s = Math.max(W / photoWidth, H / photoHeight,
@@ -1215,12 +1539,53 @@
       ox = Math.min(0, Math.max(W - pw, ox));
 
       scene.style.height = H + "px";
+      const tone = toneLooks[L.tone] || toneLooks[""];
       scene.innerHTML =
         '<div class="photo" style="background-color:' + info.color + ';background-image:url(' + info.file + ');' +
-        'background-size:' + pw + 'px ' + ph + 'px;background-position:' + ox + 'px ' + oy + 'px"></div>' +
+        'background-size:' + pw + 'px ' + ph + 'px;background-position:' + ox + 'px ' + oy + 'px;filter:' + tone.filter + '"></div>' +
         '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
-        overlays[level - 1](W, H, h, makeRandom(level * 7919)) + '</svg>';
+        tone.tint(W, H, h, makeRandom(level * 104729)) +
+        overlays[L.photo - 1](W, H, h, makeRandom(level * 7919)) + '</svg>';
+      document.body.classList.toggle("tone-night", L.tone === "night");
+
+      // 안개·어둠 색: 안개는 희뿌연 색, 밤은 짙은 남색
+      fogBox.style.background = L.tone === "night"
+        ? "radial-gradient(circle closest-side, rgba(4,8,22,0.97) 0 70%, rgba(4,8,22,0.85) 85%, rgba(4,8,22,0) 100%)"
+        : "radial-gradient(circle closest-side, rgba(225,230,232,0.97) 0 70%, rgba(225,230,232,0.8) 85%, rgba(225,230,232,0) 100%)";
     }
+
+    // 2장 사진 분위기: 사진에 거는 색 거름망(filter) + 위에 덧칠하는 색
+    const toneLooks = {
+      "": { filter: "none", tint: function () { return ""; } },
+      sunset: {
+        filter: "sepia(0.35) saturate(1.45) hue-rotate(-12deg) brightness(0.92)",
+        tint: function (W, H, h) {
+          return '<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#5B2A6E" stop-opacity="0.35"/>' +
+            '<stop offset="0.55" stop-color="#FF7A3A" stop-opacity="0.28"/>' +
+            '<stop offset="1" stop-color="#3A1A10" stop-opacity="0.25"/></linearGradient></defs>' +
+            '<rect width="' + W + '" height="' + H + '" fill="url(#dusk)"/>';
+        }
+      },
+      fog: {
+        filter: "brightness(1.05) contrast(0.7) saturate(0.55)",
+        tint: function (W, H) {
+          return '<rect width="' + W + '" height="' + H + '" fill="#E4E8EA" opacity="0.28">' +
+            '<animate attributeName="opacity" values="0.2;0.36;0.2" dur="9s" repeatCount="indefinite"/></rect>';
+        }
+      },
+      night: {
+        filter: "brightness(0.42) saturate(0.65) contrast(1.1)",
+        tint: function (W, H, h, R) {
+          let stars = "";
+          for (let i = 0; i < 40; i++) {
+            stars += '<circle cx="' + (R() * W) + '" cy="' + (R() * h * 0.7) + '" r="' + (0.6 + R() * 1.1) + '" fill="#FFFFFF" opacity="0.5">' +
+              '<animate attributeName="opacity" values="0.15;0.85;0.15" dur="' + (2 + R() * 4) + 's" begin="-' + (R() * 5) + 's" repeatCount="indefinite"/></circle>';
+          }
+          return '<rect width="' + W + '" height="' + H + '" fill="#0A1840" opacity="0.38"/>' + stars;
+        }
+      }
+    };
 
     // ===== 12. 효과음: 소리를 숫자로 직접 만듭니다 =====
     let audio = null, master = null, roomSend = null, noiseBuffer = null;
@@ -1230,7 +1595,7 @@
         if (!audio) {
           audio = new (window.AudioContext || window.webkitAudioContext)();
           master = audio.createGain();
-          master.gain.value = soundOn ? 0.9 : 0;
+          master.gain.value = soundOn && !adMuted ? 0.9 : 0;
           // 소리가 커져도 찢어지지 않도록 큰 소리를 살짝 눌러 주는 장치
           const limiter = audio.createDynamicsCompressor();
           limiter.threshold.value = -10;
@@ -1614,7 +1979,7 @@
       ambient.gain.gain.setValueAtTime(0.0001, now);
       ambient.gain.gain.exponentialRampToValueAtTime(ambientLevel, now + 1.5);   // 1.5초 동안 서서히 커짐
       ambient.gain.connect(master);
-      try { ambienceBuilders[level - 1](); } catch (e) { }
+      try { ambienceBuilders[L.photo - 1](); } catch (e) { }
     }
 
     function stopAmbient() {
@@ -1635,10 +2000,11 @@
     }
 
     // 소리 켬/끔
+    let adMuted = false;   // 광고가 나오는 동안 게임 소리를 끔
     function applySound() {
-      soundButton.textContent = soundOn ? "소리 켬" : "소리 끔";
+      soundButton.textContent = soundOn ? t("soundOn") : t("soundOff");
       soundButton.classList.toggle("off", !soundOn);
-      if (master) master.gain.setTargetAtTime(soundOn ? 0.9 : 0, audio.currentTime, 0.05);
+      if (master) master.gain.setTargetAtTime(soundOn && !adMuted ? 0.9 : 0, audio.currentTime, 0.05);
     }
 
     // ===== 12-2. 실제 손떨림: 폰 기울기 센서 =====
@@ -1668,8 +2034,9 @@
     }
 
     function applyShakeButton() {
-      shakeButton.textContent = shakeOn ? "손떨림 켬" : "손떨림 끔";
+      shakeButton.textContent = shakeOn ? t("shakeOn") : t("shakeOff");
       shakeButton.classList.toggle("on", shakeOn);
+      shakeButton.style.display = isTouch ? "" : "none";   // PC에는 기울기 센서가 없으니 숨김
     }
 
     async function toggleShake() {
@@ -1694,14 +2061,14 @@
             save.shake = false;
             writeSave();
             applyShakeButton();
-            messageBox.textContent = "이 화면에서는 기울기 센서를 쓸 수 없습니다 (폰의 GitHub 링크에서 사용하세요)";
+            messageBox.textContent = t("noSensor");
           }
         }, 1500);
       }
       save.shake = shakeOn;
       writeSave();
       applyShakeButton();
-      if (state === "ready") showStartCard();
+      if (cardKind === "start") showStartCard();
     }
 
     // ===== 12-3. 화면 크기에 맞춰 과녁 크기 조절 =====
@@ -1709,14 +2076,33 @@
     function fitScreen() {
       rangeBox.style.zoom = 1;
       const d = targetRadius * 2 + 16;                 // 과녁 + 짚 테두리
-      const freeH = window.innerHeight - hudBox.offsetHeight - controlsBox.offsetHeight - settingsBox.offsetHeight - 62;
-      const freeW = window.innerWidth - 8;
-      let z = Math.min(freeW / d, freeH / d, 1.35);    // 화면에 맞춰 최대 1.35배까지 키움
-      z = Math.max(0.6, z);
+      const moveRoom = 2 * L.moveX;                    // 2장: 과녁이 좌우로 움직일 자리
+      let z;
+      if (wideQuery.matches) {
+        // 가로 화면(PC): 오른쪽 정보판을 뺀 왼쪽 공간에 과녁을 크게
+        const freeW = hudBox.getBoundingClientRect().left - 56;
+        const freeH = window.innerHeight - 40 - 2 * L.moveY;
+        z = Math.min(freeW / (d + moveRoom), freeH / d, 1.6);
+      } else {
+        const freeH = window.innerHeight - hudBox.offsetHeight - controlsBox.offsetHeight - settingsBox.offsetHeight - 62 - 2 * L.moveY;
+        const freeW = window.innerWidth - 8;
+        z = Math.min(freeW / (d + moveRoom), freeH / d, 1.35);   // 화면에 맞춰 최대 1.35배까지 키움 (움직이는 과녁도 화면 밖으로 안 나가게)
+      }
+      z = Math.max(0.5, z);
       rangeBox.style.zoom = z;
-      // 안내 카드는 아래 설정 칸을 피해서 그 위쪽 공간에만 뜨게
-      const settingsTop = settingsBox.getBoundingClientRect().top;
-      overlay.style.paddingBottom = Math.max(16, window.innerHeight - settingsTop + 8) + "px";
+      placeOverlay();
+    }
+
+    // 안내 카드 자리: 세로 화면에서는 아래 설정 칸 위쪽에, 가로 화면에서는 과녁 쪽(왼쪽)에 뜨게
+    function placeOverlay() {
+      if (wideQuery.matches) {
+        overlay.style.paddingBottom = "16px";
+        overlay.style.paddingRight = Math.max(16, window.innerWidth - hudBox.getBoundingClientRect().left + 12) + "px";
+      } else {
+        const settingsTop = settingsBox.getBoundingClientRect().top;
+        overlay.style.paddingRight = "16px";
+        overlay.style.paddingBottom = Math.max(16, window.innerHeight - settingsTop + 8) + "px";
+      }
     }
 
     // 배경 사진을 미리 불러 두기 (레벨이 바뀔 때 화면이 비지 않게)
@@ -1730,7 +2116,15 @@
     // ===== 13. 저장: 어디까지 열었는지, 레벨별 최고 기록 =====
     //   브라우저 안의 작은 저장 공간(localStorage)에 적어 두면, 페이지를 다시 열어도 남아 있습니다.
     const saveKey = "archery-save-v1";
-    let save = { unlocked: 1, last: 1, best: {}, sound: true, shake: false };   // best[레벨] = { score: 점수, x: X 개수 }
+
+    // 점검용 모드: 주소 끝에 ?test 를 붙여 열면(test.html을 더블클릭하면) 모든 레벨이 열림.
+    //   진짜 기록(어디까지 열었는지)은 건드리지 않음. 판매용으로 올리기 전에는 ALLOW_TEST를 false로 바꾸세요.
+    const ALLOW_TEST = true;
+    const testMode = ALLOW_TEST && /[?&]test\b/.test(location.search);
+    function maxLevel() {
+      return testMode ? levels.length : save.unlocked;
+    }
+    let save = { unlocked: 1, last: 1, best: {}, sound: true, shake: false, lang: "" };   // best[레벨] = { score: 점수, x: X 개수, stars: 별 }
 
     function loadSave() {
       try {
@@ -1738,31 +2132,62 @@
         if (data && data.unlocked) save = data;
         if (!save.best) save.best = {};
       } catch (e) { /* 저장 공간을 못 쓰는 환경이면 처음 상태로 */ }
+      // 예전 버전 기록 고치기: 별 개수가 없으면 점수로 계산해 넣고, 레벨 번호가 범위를 벗어나지 않게
+      for (const k in save.best) {
+        const lv = levels[Number(k) - 1];
+        if (!lv) { delete save.best[k]; continue; }
+        if (save.best[k].stars === undefined) save.best[k].stars = starCount(save.best[k].score, lv);
+        if (save.best[k].stars >= 1) save.unlocked = Math.max(save.unlocked || 1, Number(k) + 1);   // 통과한 레벨의 다음 레벨은 열기
+      }
+      save.unlocked = Math.min(Math.max(1, save.unlocked || 1), levels.length);
+      if (!save.last || save.last > maxLevel()) save.last = maxLevel();
     }
     function writeSave() {
       try { localStorage.setItem(saveKey, JSON.stringify(save)); } catch (e) { }
     }
 
     // 레벨 선택 칸: 아직 안 열린 레벨은 고를 수 없게
+    //   레벨 표(levels)를 보고 장(챕터)별로 묶어서 목록을 새로 만듦. 레벨을 늘려도 여기는 손댈 필요 없음
     function refreshLevelSelect() {
-      for (let i = 0; i < levelSelect.options.length; i++) {
-        const opt = levelSelect.options[i];
+      levelSelect.innerHTML = "";
+      let group = null, groupChapter = 0;
+      levels.forEach(function (lv, i) {
+        if (lv.chapter !== groupChapter) {
+          groupChapter = lv.chapter;
+          group = document.createElement("optgroup");
+          group.label = t("chapter" + lv.chapter);
+          levelSelect.appendChild(group);
+        }
         const n = i + 1;
-        const locked = n > save.unlocked;
+        const locked = n > maxLevel();
+        const b = save.best[n];
+        const stars = b && b.stars ? " " + "★".repeat(b.stars) : "";
+        const opt = document.createElement("option");
+        opt.value = String(n);
         opt.disabled = locked;
-        opt.textContent = n + " " + levels[i].name + (locked ? " (잠김)" : "");
-      }
+        opt.textContent = n + " " + lv.name[lang] + (locked ? t("locked") : stars);
+        group.appendChild(opt);
+      });
       levelSelect.value = String(level);
     }
 
-    // ===== 14. 화면 가운데 안내 카드 (시작, 일시정지, 결과) =====
-    function showCard(html) {
-      const settingsTop = settingsBox.getBoundingClientRect().top;
-      overlay.style.paddingBottom = Math.max(16, window.innerHeight - settingsTop + 8) + "px";
+    // 지금까지 모은 별 개수
+    function totalStars() {
+      let sum = 0;
+      for (const k in save.best) sum += save.best[k].stars || 0;
+      return sum;
+    }
+
+    // ===== 14. 화면 가운데 안내 카드 (첫 화면, 시작, 일시정지, 결과) =====
+    let cardKind = "";   // 지금 떠 있는 카드 종류: "title", "start", "pause", "result"
+    function showCard(html, kind) {
+      cardKind = kind || "";
+      placeOverlay();
       overlay.innerHTML = '<div class="card">' + html + '</div>';
       overlay.classList.add("show");
     }
     function hideCard() {
+      cardKind = "";
       overlay.classList.remove("show");
     }
 
@@ -1772,67 +2197,149 @@
       return words[words.length - 1];
     }
 
+    // 별 기준: 통과 점수면 별 1개, 통과 점수와 100점 사이를 셋으로 나눠 별 2개·3개
+    //   예) 통과 97점 → ★97 ★★98 ★★★99 / 통과 70점 → ★70 ★★80 ★★★90
+    function starNeeds(lv) {
+      const gap = 100 - lv.pass;
+      return [lv.pass, lv.pass + Math.ceil(gap / 3), lv.pass + Math.ceil(gap * 2 / 3)];
+    }
+    function starCount(score, lv) {
+      const need = starNeeds(lv || L);
+      if (score >= need[2]) return 3;
+      if (score >= need[1]) return 2;
+      if (score >= need[0]) return 1;
+      return 0;
+    }
+
     // 이 레벨에서 처음 나오는 방해 요소 안내: { text: 안내 문장, isNew: 새 요소인가 }
     function newThingTip(n) {
       const now = levels[n - 1], before = n > 1 ? levels[n - 2] : null;
-      if (!before) return { isNew: true, text: "조준경이 10점 한가운데를 지나는 순간을 노려 발사하세요. 정중앙 작은 원에 맞으면 X입니다." };
-      if (now.wind > 0 && before.wind === 0) return { isNew: true, text: "바람이 처음 붑니다. 날아가는 화살이 바람 방향으로 밀리니, 바람 반대쪽을 겨냥하세요. 위쪽 화살표가 바람 방향입니다." };
-      if (now.gust > 0 && before.gust === 0) return { isNew: true, text: "돌풍이 처음 붑니다. 가끔 조준경이 확 밀렸다가 돌아옵니다. 밀리는 순간에는 쏘지 마세요." };
-      if (now.windChange && !before.windChange) return { isNew: true, text: "이제 바람 방향이 화살마다 바뀝니다. 쏘기 전에 바람 표시를 꼭 확인하세요." };
-      if (now.heart > 0 && before.heart === 0) return { isNew: true, text: "심장 박동이 느껴집니다. 조준경이 일정한 박자로 위로 툭 튑니다. 박동 사이에 쏘세요." };
-      if (now.range > now.radius && before.range <= before.radius) return { isNew: true, text: "흔들림이 과녁보다 커서 조준경이 과녁 밖까지 나갑니다. 중심을 지나는 짧은 순간을 노리세요." };
-      return { isNew: false, text: "흔들림이 더 크고 빨라졌습니다." + (now.wind > before.wind ? " 바람도 더 셉니다." : "") +
-               " 대신 통과 기준이 " + now.pass + "점으로 낮아졌습니다." };
+      if (!before) return { isNew: true, text: t("tip1") };
+      if (now.boss && now.chapter > 1) return { isNew: true, text: t("tipBoss") };
+      if (now.moveX > 0 && before.moveX === 0) return { isNew: true, text: t("tipMove") };
+      if (now.moveY > 0 && before.moveY === 0) return { isNew: true, text: t("tipMoveY") };
+      if (now.fog > 0 && now.tone === "night" && !(before.fog > 0 && before.tone === "night")) return { isNew: true, text: t("tipDark") };
+      if (now.fog > 0 && before.fog === 0) return { isNew: true, text: t("tipFog") };
+      if (now.wind > 0 && before.wind === 0) return { isNew: true, text: t("tipWind") };
+      if (now.gust > 0 && before.gust === 0) return { isNew: true, text: t("tipGust") };
+      if (now.windChange && !before.windChange) return { isNew: true, text: t("tipWindChange") };
+      if (now.heart > 0 && before.heart === 0) return { isNew: true, text: t("tipHeart") };
+      if (now.range > now.radius && before.range <= before.radius) return { isNew: true, text: t("tipOut") };
+      return { isNew: false, text: t("tipHarder") + (now.wind > before.wind ? t("tipHarderWind") : "") +
+               (now.pass < before.pass ? t("tipLower", now.pass) : "") };
     }
 
     function bestText(n) {
       const b = save.best[n];
-      return b ? b.score + "점 (X " + b.x + "개)" : "아직 없음";
+      return b ? t("best", b.score, b.x) : t("bestNone");
     }
 
-    // 시작 카드: 레벨 이름, 방해 요소, 통과 기준, 최고 기록, 시작 버튼
+    function starNeedText(lv) {
+      const need = starNeeds(lv);
+      return '<span class="star-need">' + t("starNeed", need[0], need[1], need[2]) + '</span>';
+    }
+
+    // 시작 카드: 레벨 이름, 방해 요소, 별 기준, 최고 기록, 시작 버튼
     function showStartCard() {
-      const sway = sizeWord(L.range, [30, 60, 100, L.radius], ["아주 작음", "작음", "보통", "큼", "과녁 밖까지"]);
-      const wind = L.wind === 0 ? "없음" : sizeWord(L.wind, [10, 20, 32], ["약함", "보통", "강함", "아주 강함"]) + (L.windChange ? ", 화살마다 바뀜" : "");
+      const sway = sizeWord(L.range, [30, 60, 100, L.radius], t("sway"));
+      const wind = L.wind === 0 ? t("no") : sizeWord(L.wind, [10, 20, 32], t("windWords")) + (L.windChange ? t("windChanges") : "");
+      const move = !L.moveX ? t("no") : (L.moveY ? t("moveBoth") : t("moveSide"));
+      const tip = newThingTip(level);
       showCard(
-        '<div class="card-sub">레벨 ' + level + ' / 10</div>' +
-        '<h2>' + L.name + '</h2>' +
-        (function () {
-          const tip = newThingTip(level);
-          return tip.isNew
-            ? '<div class="new-thing"><span class="badge">새로 등장</span><p>' + tip.text + '</p></div>'
-            : '<p class="tip">' + tip.text + '</p>';
-        })() +
+        '<div class="card-sub">' + t("levelOf", level, levels.length) + '</div>' +
+        '<h2>' + levelTitle(level) + (L.boss ? '<span class="boss">' + t("boss") + '</span>' : '') + '</h2>' +
+        (tip.isNew
+          ? '<div class="new-thing"><span class="badge">' + t("newBadge") + '</span><p>' + tip.text + '</p></div>'
+          : '<p class="tip">' + tip.text + '</p>') +
         '<table class="facts">' +
-          '<tr><td>흔들림</td><td>' + sway + '</td></tr>' +
-          '<tr><td>바람</td><td>' + wind + '</td></tr>' +
-          '<tr><td>돌풍</td><td>' + (L.gust > 0 ? "있음" : "없음") + '</td></tr>' +
-          '<tr><td>심장 박동</td><td>' + (L.heart > 0 ? "있음" : "없음") + '</td></tr>' +
-          '<tr><td>한 발 제한시간</td><td>' + getTimeLimit() + '초</td></tr>' +
-          '<tr><td>실제 손떨림</td><td>' + (shakeOn ? "켬 (폰을 꽉 쥐세요)" : "끔") + '</td></tr>' +
-          '<tr><td>통과 기준</td><td>' + L.pass + '점 이상</td></tr>' +
-          '<tr><td>최고 기록</td><td>' + bestText(level) + '</td></tr>' +
+          '<tr><td>' + t("rowSway") + '</td><td>' + sway + '</td></tr>' +
+          '<tr><td>' + t("rowWind") + '</td><td>' + wind + '</td></tr>' +
+          '<tr><td>' + t("rowGust") + '</td><td>' + (L.gust > 0 ? t("yes") : t("no")) + '</td></tr>' +
+          '<tr><td>' + t("rowHeart") + '</td><td>' + (L.heart > 0 ? t("yes") : t("no")) + '</td></tr>' +
+          (L.chapter > 1 ? '<tr><td>' + t("rowMove") + '</td><td>' + move + '</td></tr>' : '') +
+          (L.fog > 0 ? '<tr><td>' + t("rowFog") + '</td><td>' + (L.tone === "night" ? t("fogDark") : t("fogLight")) + '</td></tr>' : '') +
+          '<tr><td>' + t("rowTime") + '</td><td>' + t("seconds", getTimeLimit()) + '</td></tr>' +
+          (isTouch ? '<tr><td>' + t("rowShake") + '</td><td>' + (shakeOn ? t("shakeRowOn") : t("off")) + '</td></tr>' : '') +
+          '<tr><td>' + t("rowStars") + '</td><td>' + starNeedText(L) + '</td></tr>' +
+          '<tr><td>' + t("rowBest") + '</td><td>' + bestText(level) + '</td></tr>' +
         '</table>' +
-        '<button class="btn primary" data-action="start">시작</button>'
+        '<button class="btn primary" data-action="start">' + t("start") + '</button>',
+        "start"
+      );
+    }
+
+    // 첫 화면: 게임 이름, 모은 별, 시작 버튼, 언어 고르기
+    function showTitleCard() {
+      showCard(
+        '<div class="title-mark"></div>' +
+        '<div class="game-title">' + GAME_TITLE[lang] + '</div>' +
+        '<div class="game-sub">' + GAME_SUB[lang] + '</div>' +
+        '<div class="title-stars">' + t("titleStars", totalStars(), levels.length * 3) + '</div>' +
+        '<button class="btn primary" data-action="play">' + t("play", level) + '</button>' +
+        '<div class="lang-row">' +
+          '<button class="btn' + (lang === "ko" ? " chosen" : "") + '" data-action="lang-ko">한국어</button>' +
+          '<button class="btn' + (lang === "en" ? " chosen" : "") + '" data-action="lang-en">English</button>' +
+        '</div>',
+        "title"
       );
     }
 
     // ===== 15. 레벨 바꾸기 =====
     function setLevel(n) {
-      if (n > save.unlocked) n = save.unlocked;   // 잠긴 레벨로는 못 감
+      if (n > maxLevel()) n = maxLevel();   // 잠긴 레벨로는 못 감
+      if (n < 1 || n > levels.length) n = 1;
       level = n;
       L = levels[n - 1];
       save.last = n;
       writeSave();
-      levelName.textContent = "레벨 " + n + " · " + L.name;
       targetRadius = L.radius;
       target.style.width = (targetRadius * 2) + "px";
       target.style.height = (targetRadius * 2) + "px";
+      offX = 0; offY = 0;                          // 과녁을 제자리로
+      mover.style.transform = "";
+      fogBox.style.opacity = 0;
       refreshLevelSelect();
       drawStand();
       resetGame();
+      updateStaticText();
       fitScreen();
       drawScene();
+    }
+
+    // ===== 15-1. 언어에 따라 바뀌는 고정 글자들을 한 번에 다시 쓰기 =====
+    function fireLabel() {
+      if (state === "ready") return t("start");
+      if (state === "over") return t("results");
+      return t("shoot");
+    }
+    function updateStaticText() {
+      document.documentElement.lang = lang;
+      document.title = GAME_TITLE[lang];
+      levelName.textContent = t("level") + " " + level + " · " + levelTitle(level);
+      fireButton.textContent = fireLabel();
+      pauseButton.textContent = t("pause");
+      document.getElementById("total-label").textContent = t("total");
+      document.getElementById("total-unit").textContent = t("pts");
+      document.getElementById("level-label").textContent = t("level");
+      langButton.textContent = t("langBtn");
+      keyHint.textContent = t("keyHint");
+      messageBox.textContent = t("message", L.pass, bestText(level)) + (testMode ? t("testTag") : "");   // 게임 중이든 아니든 늘 새 언어로
+      applySound();
+      applyShakeButton();
+      showWind();
+    }
+
+    // 언어 바꾸기: 글자를 모두 새 언어로 바꾸고, 떠 있던 카드도 새 언어로 다시 그림
+    function setLanguage(newLang) {
+      lang = newLang;
+      save.lang = newLang;
+      writeSave();
+      updateStaticText();
+      refreshLevelSelect();
+      if (cardKind === "title") showTitleCard();
+      else if (cardKind === "start") showStartCard();
+      else if (cardKind === "pause") showPauseCard();
+      else if (cardKind === "result") showResultCard();
     }
 
     // ===== 16. 점수 기록하기 =====
@@ -1851,7 +2358,7 @@
       if (hit.points === 10) {
         streak = streak + 1;
         if (streak > bestStreak) bestStreak = streak;
-        if (streak >= 2) showStreak(streak + "연속 10점!");
+        if (streak >= 2) showStreak(t("streak", streak));
       } else {
         streak = 0;
       }
@@ -1862,15 +2369,15 @@
       const el = document.createElement("div");
       let text = hit.label, kind = "";
       if (hit.label === "X") { text = "X!"; kind = " x"; }
-      else if (hit.label === "M") { text = "빗나감"; kind = " miss"; }
-      else if (hit.label === "T") { text = "시간 초과"; kind = " miss"; }
+      else if (hit.label === "M") { text = t("miss"); kind = " miss"; }
+      else if (hit.label === "T") { text = t("timeUp"); kind = " miss"; }
       else if (hit.points === 10) { kind = " ten"; }
       el.className = "popup" + kind;
       el.textContent = text;
       el.style.left = "calc(50% + " + px + "px)";
       el.style.top = "calc(50% + " + py + "px)";
       rangeBox.appendChild(el);
-      setTimeout(function () { el.remove(); }, 1200);
+      setTimeout(function () { el.remove(); }, 1750);   // 애니메이션(1.7초)이 다 끝난 뒤에 지움
     }
 
     function showStreak(text) {
@@ -1892,89 +2399,97 @@
       return shots.filter(function (s) { return s.points === 10; }).length;
     }
 
-    // 받침이 있으면 "이", 없으면 "가" (해변이 / 피라미드가)
-    function withIGa(word) {
-      const code = word.charCodeAt(word.length - 1) - 0xAC00;
-      if (code < 0 || code > 11171) return word + "이(가)";
-      return word + (code % 28 ? "이" : "가");
-    }
-
-    // 별점: 통과 점수 이상 3개, 통과 점수보다 5점 모자라면 2개, 10점 모자라면 1개
-    function starCount(score) {
-      if (score >= L.pass) return 3;
-      if (score >= L.pass - 5) return 2;
-      if (score >= L.pass - 10) return 1;
-      return 0;
-    }
-
     // ===== 17. 10발이 끝났을 때: 기록 저장 + 결과 카드 =====
+    let lastResult = null;   // 마지막 결과 (언어를 바꾸거나 "결과 보기"를 누르면 다시 그림)
+
     function finishGame() {
       state = "over";
       setAmbientVolume(ambientLevel * 0.35);
       pauseButton.classList.add("hidden");
+      levelSelect.disabled = false;
+      Ads.gameplayStop();
       const xs = countX();
-      const passed = totalScore >= L.pass;
+      const stars = starCount(totalScore);
+      const passed = stars >= 1;
 
       // 최고 기록: 점수가 더 높거나, 같으면 X가 더 많을 때
       const old = save.best[level];
       const isRecord = !old || totalScore > old.score || (totalScore === old.score && xs > old.x);
-      if (isRecord) save.best[level] = { score: totalScore, x: xs };
-      if (passed && level < 10) save.unlocked = Math.max(save.unlocked, level + 1);
+      if (isRecord) save.best[level] = { score: totalScore, x: xs, stars: stars };
+      if (passed && level < levels.length) save.unlocked = Math.max(save.unlocked, level + 1);
       writeSave();
       refreshLevelSelect();
+      messageBox.textContent = t("message", L.pass, bestText(level)) + (testMode ? t("testTag") : "");
 
-      const stars = starCount(totalScore);
+      lastResult = {
+        level: level, score: totalScore, xs: xs, tens: countTens(), streak: bestStreak,
+        stars: stars, passed: passed, isRecord: isRecord, shots: shots.slice()
+      };
+      fireButton.textContent = fireLabel();
+      setTimeout(showResultCard, 700);
+    }
+
+    function showResultCard() {
+      const r = lastResult;
+      if (!r) return;
       let starHtml = "";
-      for (let i = 0; i < 3; i++) starHtml += '<span class="' + (i < stars ? "on" : "off") + '">★</span>';
+      for (let i = 0; i < 3; i++) starHtml += '<span class="' + (i < r.stars ? "on" : "off") + '">★</span>';
 
       let shotHtml = "";
-      shots.forEach(function (s) {
+      r.shots.forEach(function (s) {
         shotHtml += '<span class="score-box' + (s.label === "X" ? " is-x" : s.label === "M" || s.label === "T" ? " is-miss" : "") + '">' + s.label + '</span>';
       });
 
       let headline, buttons;
-      if (passed && level < 10) {
-        headline = "통과! 레벨 " + (level + 1) + " · " + withIGa(levels[level].name) + " 열렸습니다";
-        buttons = '<button class="btn primary" data-action="next">다음 레벨</button>' +
-                  '<button class="btn" data-action="retry">다시 하기</button>';
-      } else if (passed) {
-        headline = "화산 분화구까지 정복! 전설의 궁수입니다";
-        buttons = '<button class="btn primary" data-action="retry">다시 하기</button>';
+      if (r.passed && r.level < levels.length) {
+        headline = t("passed", r.level + 1, levelTitle(r.level + 1));
+        buttons = '<button class="btn primary" data-action="next">' + t("next") + '</button>' +
+                  '<button class="btn" data-action="retry">' + t("retry") + '</button>';
+      } else if (r.passed) {
+        headline = t("allClear", levelTitle(r.level));
+        buttons = '<button class="btn primary" data-action="retry">' + t("retry") + '</button>';
       } else {
-        headline = L.pass + "점까지 " + (L.pass - totalScore) + "점 모자랍니다";
-        buttons = '<button class="btn primary" data-action="retry">다시 하기</button>';
+        headline = t("short", L.pass, L.pass - r.score);
+        buttons = '<button class="btn primary" data-action="retry">' + t("retry") + '</button>';
       }
 
-      fireButton.textContent = "결과 보기";
-      setTimeout(function () {
-        showCard(
-          '<div class="card-sub">레벨 ' + level + ' · ' + L.name + '</div>' +
-          '<div class="stars">' + starHtml + '</div>' +
-          '<div class="big-total">' + totalScore + '<small>점</small></div>' +
-          (isRecord ? '<div class="record">새 최고 기록!</div>' : '') +
-          '<p class="headline">' + headline + '</p>' +
-          '<div class="shot-row">' + shotHtml + '</div>' +
-          '<table class="facts">' +
-            '<tr><td>X (정중앙)</td><td>' + xs + '개</td></tr>' +
-            '<tr><td>10점 (X 포함)</td><td>' + countTens() + '개</td></tr>' +
-            '<tr><td>최고 연속 10점</td><td>' + bestStreak + '발</td></tr>' +
-            '<tr><td>이 레벨 최고 기록</td><td>' + bestText(level) + '</td></tr>' +
-          '</table>' +
-          '<div class="btn-row">' + buttons + '</div>'
-        );
-      }, 700);
+      showCard(
+        '<div class="card-sub">' + t("level") + ' ' + r.level + ' · ' + levelTitle(r.level) + '</div>' +
+        '<div class="stars">' + starHtml + '</div>' +
+        '<div class="big-total">' + r.score + '<small>' + t("pts") + '</small></div>' +
+        (r.isRecord ? '<div class="record">' + t("newRecord") + '</div>' : '') +
+        '<p class="headline">' + headline + '</p>' +
+        '<div class="shot-row">' + shotHtml + '</div>' +
+        '<table class="facts">' +
+          '<tr><td>' + t("rowX") + '</td><td>' + t("countUnit", r.xs) + '</td></tr>' +
+          '<tr><td>' + t("rowTens") + '</td><td>' + t("countUnit", r.tens) + '</td></tr>' +
+          '<tr><td>' + t("rowStreak") + '</td><td>' + t("shotUnit", r.streak) + '</td></tr>' +
+          '<tr><td>' + t("rowStars") + '</td><td>' + starNeedText(levels[r.level - 1]) + '</td></tr>' +
+          '<tr><td>' + t("rowLevelBest") + '</td><td>' + bestText(r.level) + '</td></tr>' +
+        '</table>' +
+        '<div class="btn-row">' + buttons + '</div>',
+        "result"
+      );
     }
 
     // ===== 18. 게임 흐름: 준비 → 카운트다운 → 조준 … → 끝 =====
+    //   게임 시계: 일시정지했던 시간을 뺀 시각. 그래서 일시정지를 풀어도 조준경·과녁이 멈췄던 자리에서 이어서 움직임
+    let pausedTotal = 0;
+    function gameNow() {
+      return performance.now() - pausedTotal;
+    }
+
     function startCountdown() {
       hideCard();
       getAudio();                       // 첫 터치 때 소리 장치 깨우기
-      countdownStart = performance.now();
+      countdownStart = gameNow();
       state = "countdown";
-      fireButton.textContent = "발사";
+      fireButton.textContent = fireLabel();
+      levelSelect.disabled = true;      // 쏘는 동안에는 레벨을 바꿀 수 없음
       startAmbient();
       tiltBaseG = null;                       // 지금 쥔 자세를 기준으로 손떨림 재기
       pauseButton.classList.remove("hidden");   // 쏘는 동안에만 일시정지 버튼 보이기
+      Ads.gameplayStart();
     }
 
     function pauseGame() {
@@ -1983,37 +2498,42 @@
       pausedAt = performance.now();
       state = "paused";
       setAmbientVolume(0);
+      Ads.gameplayStop();
+      showPauseCard();
+    }
+
+    function showPauseCard() {
       showCard(
-        '<h2>일시정지</h2>' +
-        '<p class="tip">레벨 ' + level + ' · ' + L.name + ' — ' + shotCount + '발 쏨, 합계 ' + totalScore + '점</p>' +
-        '<div class="btn-row"><button class="btn primary" data-action="resume">계속하기</button>' +
-        '<button class="btn" data-action="restart">처음부터</button></div>'
+        '<h2>' + t("pauseTitle") + '</h2>' +
+        '<p class="tip">' + t("pauseInfo", level, levelTitle(level), shotCount, totalScore) + '</p>' +
+        '<div class="btn-row"><button class="btn primary" data-action="resume">' + t("resume") + '</button>' +
+        '<button class="btn" data-action="restart">' + t("restart") + '</button></div>' +
+        '<button class="btn wide" data-action="home" style="margin-top:8px">' + t("home") + '</button>',
+        "pause"
       );
     }
 
     function resumeGame() {
-      const gap = performance.now() - pausedAt;   // 멈춰 있던 시간만큼 모든 시계를 뒤로 미룸
-      shotStartTime += gap;
-      flightStart += gap;
-      landTime += gap;
-      countdownStart += gap;
+      if (state !== "paused") return;
+      pausedTotal += performance.now() - pausedAt;   // 멈춰 있던 시간만큼 게임 시계를 뒤로 미룸
       state = stateBeforePause;
       setAmbientVolume(ambientLevel);
+      Ads.gameplayStart();
       hideCard();
     }
 
     // ===== 19. 발사 버튼을 눌렀을 때 할 일 =====
     function fire() {
       if (state === "ready") { startCountdown(); return; }
-      if (state === "over") { finishGame(); return; }   // 결과 카드를 다시 보여 줌
-      if (state !== "aiming") return;                   // 카운트다운·비행 중에는 무시
+      if (state === "over") { showResultCard(); return; }   // 결과 카드를 다시 보여 줌
+      if (state !== "aiming") return;                       // 카운트다운·비행 중에는 무시
 
-      aimX = x;                        // 쏜 순간의 조준경 위치
+      aimX = x;                        // 쏜 순간의 조준경 위치 (화면 기준)
       aimY = y;
       hitX = aimX + windX;             // 바람에 밀린 만큼 옆에 박힘
       hitY = aimY + windY;
-      pendingHit = calculateHit(hitX, hitY);
-      flightStart = performance.now();
+      // 점수는 화살이 실제로 박히는 순간 과녁이 어디 있는지 보고 정함 (게임 루프의 "도착" 부분)
+      flightStart = gameNow();
       arrowFlying = true;
       state = "flying";
       timerBox.classList.add("paused");
@@ -2035,24 +2555,26 @@
       stuckLayer.innerHTML = "";
       liveLayer.innerHTML = "";
       countdownBox.className = "";
-      fireButton.textContent = "시작";
-      messageBox.textContent = "통과 기준 " + L.pass + "점 · 최고 기록 " + bestText(level);
+      state = "ready";
+      fireButton.textContent = fireLabel();
+      messageBox.textContent = t("message", L.pass, bestText(level)) + (testMode ? t("testTag") : "");
       timerBox.classList.remove("paused");
       timerBox.textContent = formatTime(getTimeLimit());
       chooseWind();
       pauseButton.classList.add("hidden");
-      state = "ready";
+      levelSelect.disabled = false;
       showStartCard();
     }
 
     // ===== 21. 게임 루프: 1초에 약 60번 실행 =====
     function gameLoop() {
-      const time = performance.now();
-
+      // 카드가 떠 있는 동안에는 카드 자리를 계속 다시 잼 (글꼴이 늦게 들어오거나 화면이 바뀌어도 버튼이 가려지지 않게)
+      if (overlay.classList.contains("show")) placeOverlay();
       if (state === "paused") {          // 일시정지 중에는 아무것도 움직이지 않음
         requestAnimationFrame(gameLoop);
         return;
       }
+      const time = gameNow();
 
       // (1) 조준경 움직이기
       //   기본: 중심을 지나는 시계추 + 서서히 도는 방향 + 손떨림
@@ -2088,14 +2610,22 @@
       x += shakeX;
       y += shakeY;
 
-      sight.style.transform = "translate(" + x + "px, " + y + "px)";
+      //   2장: 과녁 움직이기 + 안개·어둠
+      const off = targetOffset(time);
+      offX = off.x;
+      offY = off.y;
+      mover.style.transform = (offX || offY) ? "translate(" + offX + "px, " + offY + "px)" : "";
+      fogBox.style.opacity = fogAmount(time);
+
+      //   조준경은 과녁 안에 그려지므로, 과녁이 움직인 만큼 빼서 화면에서는 제자리에 보이게
+      sight.style.transform = "translate(" + (x - offX) + "px, " + (y - offY) + "px)";
 
       // (2) 카운트다운: 3 → 2 → 1 → 쏴!
       if (state === "countdown") {
-        const t = time - countdownStart;
+        const t2 = time - countdownStart;
         const step = 700;
-        if (t < step * 3) {
-          const n = String(3 - Math.floor(t / step));
+        if (t2 < step * 3) {
+          const n = String(3 - Math.floor(t2 / step));
           if (countdownBox.textContent !== n) {
             countdownBox.textContent = n;
             countdownBox.className = "";
@@ -2103,7 +2633,7 @@
             countdownBox.className = "show";
           }
         } else {
-          countdownBox.textContent = "쏴!";
+          countdownBox.textContent = t("go");
           countdownBox.className = "";
           void countdownBox.offsetWidth;
           countdownBox.className = "show go";
@@ -2118,7 +2648,7 @@
         if (remaining <= 0) {
           timerBox.textContent = formatTime(0);
           recordShot({ points: 0, label: "T" });   // 시간 초과
-          showPopup({ points: 0, label: "T" }, 0, 0);
+          showPopup({ points: 0, label: "T" }, offX, offY);
           landTime = time;
           arrowFlying = false;
           state = "landed";
@@ -2133,10 +2663,15 @@
         if (p > 1) p = 1;
         const q = 1 - Math.pow(1 - p, 1.3);           // 공기 저항으로 끝에서 살짝 느려짐
         const spin = (time - flightStart) * spinSpeed * Math.PI / 180;
-        liveLayer.innerHTML = drawArrow(flightPoint(q), flightDirection(q), spin, 0, 0, false);
+        liveLayer.innerHTML = drawArrow(flightPoint(q), flightDirection(q), spin, 0, 0, false, offX, offY);
 
         if (p >= 1) {                    // 도착: 박힘!
           finalSpin = spin;
+          impOffX = offX;                // 박힌 순간 과녁의 자리
+          impOffY = offY;
+          relX = hitX - impOffX;         // 과녁 기준으로 어디에 박혔나
+          relY = hitY - impOffY;
+          pendingHit = calculateHit(relX, relY);
           recordShot(pendingHit);
           playImpact(pendingHit.points);
           showPopup(pendingHit, hitX, hitY);
@@ -2159,15 +2694,15 @@
 
       // (5) 박힌 뒤: 화살 뒤끝이 부르르 떨다가 멈추고, 잠깐 쉰 다음 다음 화살
       else if (state === "landed") {
-        const t = time - landTime;
+        const t2 = time - landTime;
         if (arrowFlying) {
-          const amount = Math.sin(t * 0.075) * 9 * Math.exp(-t / 160);
+          const amount = Math.sin(t2 * 0.075) * 9 * Math.exp(-t2 / 160);
           liveLayer.innerHTML =
-            drawArrow(flightPoint(1), flightDirection(1), finalSpin, amount * 0.8, amount * -0.6, true) + drawImpactRing(t);
+            drawArrow(flightPoint(1), flightDirection(1), finalSpin, amount * 0.8, amount * -0.6, true, impOffX, impOffY) + drawImpactRing(t2);
         }
-        if (t >= restTime) {
+        if (t2 >= restTime) {
           if (arrowFlying) {
-            stuckLayer.innerHTML += drawArrow(flightPoint(1), flightDirection(1), finalSpin, 0, 0, true);
+            stuckLayer.innerHTML += drawArrow(flightPoint(1), flightDirection(1), finalSpin, 0, 0, true, impOffX, impOffY);
             liveLayer.innerHTML = "";
             arrowFlying = false;
           }
@@ -2185,7 +2720,63 @@
       requestAnimationFrame(gameLoop);
     }
 
-    // ===== 22. 시작 =====
+    // ===== 22. 광고 자리 =====
+    //   웹 게임 사이트(CrazyGames, Poki 등)에 올릴 때, 그 사이트가 주는 광고 도구(SDK)를 여기에 연결합니다.
+    //   지금은 provider가 "none"이라 광고 없이 바로 넘어갑니다. 게임에는 아무 영향이 없습니다.
+    //   연결할 때 할 일: (1) 사이트 안내대로 SDK 스크립트 한 줄을 <head>에 넣고
+    //                    (2) 아래 provider를 "crazygames" 또는 "poki"로 바꾸기
+    //   ※ 아래 SDK 호출 방식은 연결할 때 그 사이트의 최신 개발자 안내와 꼭 다시 맞춰 보세요.
+    const Ads = {
+      provider: "none",
+      busy: false,               // 광고가 나오는 중이면 버튼을 또 눌러도 무시
+
+      // 사이트에 "지금 게임하는 중" / "지금은 쉬는 중"을 알려 줌 (사이트들이 요구하는 신호)
+      gameplayStart: function () {
+        try {
+          if (this.provider === "crazygames" && window.CrazyGames) window.CrazyGames.SDK.game.gameplayStart();
+          if (this.provider === "poki" && window.PokiSDK) window.PokiSDK.gameplayStart();
+        } catch (e) { }
+      },
+      gameplayStop: function () {
+        try {
+          if (this.provider === "crazygames" && window.CrazyGames) window.CrazyGames.SDK.game.gameplayStop();
+          if (this.provider === "poki" && window.PokiSDK) window.PokiSDK.gameplayStop();
+        } catch (e) { }
+      },
+
+      // 레벨 사이 광고: "다음 레벨"이나 "다시 하기"를 누르면 여기를 거침.
+      //   광고가 끝나면(광고가 없거나 실패해도) done()을 불러 게임을 이어 감
+      breakThen: function (done) {
+        if (this.busy) return;
+        if (this.provider === "none") { done(); return; }
+        const self = this;
+        let finished = false;
+        function finish() {
+          if (finished) return;
+          finished = true;
+          self.busy = false;
+          adMuted = false;
+          applySound();
+          done();
+        }
+        function muteNow() { adMuted = true; applySound(); }
+        this.busy = true;
+        setTimeout(finish, 45000);   // 혹시 광고 쪽에서 소식이 없으면 45초 뒤 그냥 이어 감
+        try {
+          if (this.provider === "crazygames" && window.CrazyGames) {
+            window.CrazyGames.SDK.ad.requestAd("midgame", { adStarted: muteNow, adFinished: finish, adError: finish });
+          } else if (this.provider === "poki" && window.PokiSDK) {
+            window.PokiSDK.commercialBreak(muteNow).then(finish, finish);
+          } else {
+            finish();
+          }
+        } catch (e) {
+          finish();
+        }
+      }
+    };
+
+    // ===== 23. 버튼과 키보드 연결 =====
     fireButton.addEventListener("click", fire);
     pauseButton.addEventListener("click", pauseGame);
 
@@ -2195,14 +2786,43 @@
       if (!btn) return;
       const action = btn.getAttribute("data-action");
       if (action === "start") startCountdown();
+      else if (action === "play") showStartCard();
       else if (action === "resume") resumeGame();
       else if (action === "restart") resetGame();
-      else if (action === "retry") resetGame();
-      else if (action === "next") setLevel(level + 1);
+      else if (action === "home") { resetGame(); showTitleCard(); }
+      else if (action === "retry") Ads.breakThen(resetGame);
+      else if (action === "next") Ads.breakThen(function () { setLevel(level + 1); });
+      else if (action === "lang-ko") setLanguage("ko");
+      else if (action === "lang-en") setLanguage("en");
+    });
+
+    // PC 키보드: 스페이스바·엔터 = 발사 (카드가 떠 있으면 카드의 주황 버튼), P·Esc = 일시정지/계속
+    document.addEventListener("keydown", function (e) {
+      const k = e.key;
+      const active = document.activeElement;
+      if (active && active.tagName === "SELECT") return;   // 레벨 목록을 고르는 중이면 그대로 둠
+      if (k === " " || k === "Spacebar" || k === "Enter") {
+        e.preventDefault();                                // 화면이 내려가거나 버튼이 두 번 눌리는 것 막기
+        if (e.repeat) return;                              // 꾹 누르고 있어도 한 번만
+        if (active && active.blur) active.blur();
+        if (overlay.classList.contains("show")) {
+          const btn = overlay.querySelector(".btn.primary");
+          if (btn) btn.click();
+        } else {
+          fire();
+        }
+      } else if (k === "p" || k === "P" || k === "Escape") {
+        if (e.repeat) return;
+        if (state === "paused") resumeGame(); else pauseGame();
+      }
+    });
+    document.addEventListener("keyup", function (e) {
+      if (e.key === " " || e.key === "Enter") e.preventDefault();
     });
 
     levelSelect.addEventListener("change", function () {
       setLevel(Number(levelSelect.value));
+      levelSelect.blur();
     });
 
     // 다른 앱으로 넘어가면 저절로 일시정지
@@ -2220,17 +2840,22 @@
     });
 
     shakeButton.addEventListener("click", toggleShake);
+    langButton.addEventListener("click", function () {
+      setLanguage(lang === "ko" ? "en" : "ko");
+    });
 
+    // ===== 24. 시작 =====
     loadSave();
+    // 처음 여는 사람: 폰·PC 언어가 한국어면 한국어, 아니면 영어
+    lang = save.lang || ((navigator.language || "").toLowerCase().indexOf("ko") === 0 ? "ko" : "en");
     soundOn = save.sound !== false;
-    applySound();
-    if (save.shake) {                         // 지난번에 켜 두었으면 다시 켬 (갤럭시)
+    if (save.shake && isTouch) {              // 지난번에 켜 두었으면 다시 켬 (갤럭시)
       window.addEventListener("deviceorientation", onTilt);
       shakeOn = true;
     }
-    applyShakeButton();
     preloadPhotos();
     setLevel(save.last || 1);
+    showTitleCard();                          // 첫 화면부터
     requestAnimationFrame(gameLoop);
   </script>
 
